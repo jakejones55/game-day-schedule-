@@ -28,6 +28,7 @@ Personal sports schedule app (called Game Day until Dec 2026; the repository, we
 - Settings has sub tabs `ST` (alerts, teams, leagues, scores), each a `#st-…` panel. `S.st` is the open one.
 - My mix (`mix()`): Your teams, On now, the next day of games, then later days folded. Rows stay slim: tapping the time opens the venue drawing and notes.
 - `S.hs`: hide scores. Show a score, game clock or anything else that hints at the result only when `shown(g)` is true, never just `pts(g)`.
+- A Content-Security-Policy is added by the first script in `<head>`, outside Claude only. Contacting a new site means adding it there.
 - `S`: saved state in localStorage key `gameday`. `S.n` is the migration version. When adding a league, bump it and add the league to `S.on`, so existing users see it. Never rename saved ids.
 - `draw()` re-renders everything. `merge()` applies updates.json and must strip markup from its values.
 

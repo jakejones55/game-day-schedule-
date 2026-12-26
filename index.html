@@ -3,6 +3,10 @@
 <title>Slatee</title>
 <meta name="claude:search" content="A personal sports schedule app for the NHL, PWHL, NFL, NBA, MLB, PGA Tour and motorsports (F1, IMSA, NASCAR). Pick favorite teams, switch leagues on and off, open one league to see its whole season by month, open a team page, set an alert on any single game, see a countdown to the next one, turn on big events, see track previews, and export alerts to a phone calendar. Minimal dark phone layout with league tabs, grouped lists and a card in the team's color. Also: sports calendar, game tracker, fixture list.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>
+// Only this site, ESPN and Google Fonts can be contacted. Claude sets its own rules for its copy.
+if(!window.claude){const m=document.createElement('meta');m.httpEquiv='Content-Security-Policy';m.content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'self' https://site.api.espn.com; base-uri 'none'; form-action 'none'";document.head.append(m)}
+</script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
@@ -885,12 +889,12 @@ document.addEventListener('click',e=>{
 });
 $('q').addEventListener('input',drawTeams);
 $('lead').addEventListener('change',e=>{S.lead=e.target.value;keep()});
-const z=t=>new Date(t).toISOString().replace(/[-:]|\.\d+/g,''),esc=s=>s.replace(/[\\;,]/g,'\\$&');
+const z=t=>new Date(t).toISOString().replace(/[-:]|\.\d+/g,''),esc=s=>String(s).replace(/[\r\n]+/g,' ').replace(/[\\;,]/g,'\\$&');
 function ics(){
   const now=z(Date.now()),o=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Game day//EN','CALSCALE:GREGORIAN'];
   const put=(id,a,sum,desc,trig)=>o.push('BEGIN:VEVENT',`UID:${id.replace(/\W/g,'')}@gameday`,`DTSTAMP:${now}`,...a,`SUMMARY:${esc(sum)}`,`DESCRIPTION:${esc(desc)}`,'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${esc(sum)}`,`TRIGGER:${trig}`,'END:VALARM','END:VEVENT');
   const ad=d=>`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,0)}${String(d.getDate()).padStart(2,0)}`;
-  rings().forEach(g=>g.tbd?put(g.id,[`DTSTART;VALUE=DATE:${ad(new Date(g.t))}`],`${g.a.name} at ${g.h.name}`,g.l+', time TBD','PT9H'):put(g.id,[`DTSTART:${z(g.t)}`,`DTEND:${z(g.t+dur(g))}`],`${g.a.name} at ${g.h.name}`,g.n||g.l,`-PT${S.lead}M`));
+  rings().forEach(g=>g.tbd?put(g.id,[`DTSTART;VALUE=DATE:${ad(new Date(g.t))}`],`${g.a.name} at ${g.h.name}`,g.l+', time TBD','PT9H'):put(g.id,[`DTSTART:${z(g.t)}`,`DTEND:${z(g.t+dur(g))}`],`${g.a.name} at ${g.h.name}`,g.n||g.l,`-PT${parseInt(S.lead)||30}M`));
   evs().forEach(e=>{const p=d=>`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,0)}${String(d.getDate()).padStart(2,0)}`,n=ymd(e.to||e.d);n.setDate(n.getDate()+1);
     put(e.id,[`DTSTART;VALUE=DATE:${p(ymd(e.d))}`,`DTEND;VALUE=DATE:${p(n)}`],`${e.l} ${e.n}`,e.s,'PT9H')});
   return[...o,'END:VCALENDAR',''].join('\r\n');
@@ -908,14 +912,15 @@ $('save').addEventListener('click',async()=>{
   catch(x){$('msg').textContent=x?.code==='declined'?'Nothing was added.':"The file couldn't be saved here. Try opening the page in your browser."}
 });
 // updates.json, refreshed by a scheduled task: {updated, mlbNote, off:["L|YYYY-MM-DD|Away|Home"], games:["L|ISO start or YYYY-MM-DD if time TBD|Away|Home|note"], events:["L|start|end or blank|name|detail"]}
-const safe=x=>String(x??'').replace(/&/g,'and').replace(/'/g,'’').replace(/[<>"`]/g,'').trim(),plain=x=>safe(x).normalize('NFD').replace(/[^a-z0-9]/gi,'').toLowerCase();
+const safe=x=>String(x??'').replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g,' ').replace(/&/g,'and').replace(/'/g,'’').replace(/[<>"`]/g,'').trim(),plain=x=>safe(x).normalize('NFD').replace(/[^a-z0-9]/gi,'').toLowerCase();
 const byName={};Object.values(team).forEach(t=>byName[t.l+plain(t.full)]=t);
 const who=(l,x)=>team[l+x]||byName[l+plain(x)];
 function merge(u){
-  const list=k=>Array.isArray(u[k])?u[k].filter(x=>typeof x==='string').map(x=>x.split('|').map(safe)):[],used=new Set();let skipped=0;
+  // lines without enough fields are skipped, so one bad line can't stop the rest
+  const list=k=>Array.isArray(u[k])?u[k].filter(x=>typeof x==='string').map(x=>x.split('|').map(safe)).filter(x=>x.length>=4):[],used=new Set();let skipped=0;
   const near=(l,a,h,t,days)=>G.filter(g=>g.l===l&&g.a===a&&g.h===h&&!used.has(g)&&Math.abs(g.t-t)<days*24*HR).sort((x,y)=>Math.abs(x.t-t)-Math.abs(y.t-t))[0];
   const when=d=>d.length<11?Date.parse(d+'T18:00Z'):Date.parse(d);
-  list('off').forEach(([l,d,a,h])=>{const g=near(l,who(l,a),who(l,h),when(d),1);if(g)G.splice(G.indexOf(g),1)});
+  list('off').forEach(([l,d,a,h])=>{const A=who(l,a),H=who(l,h),g=A&&H&&near(l,A,H,when(d),1);if(g)G.splice(G.indexOf(g),1)});
   list('games').forEach(([l,d,a,h,n])=>{const A=who(l,a),H=who(l,h),t=when(d),tbd=d.length<11;if(!A||!H||!(t>0)){skipped++;return}
     let g=near(l,A,H,t,4);if(!g){g={id:l+d.slice(0,10)+A.id+H.id,l,a:A,h:H,n:''};G.push(g)}used.add(g);g.t=t;g.tbd=tbd;if(n)g.n=n});
   G.sort((x,y)=>x.t-y.t);
