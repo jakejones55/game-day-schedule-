@@ -5,6 +5,7 @@ Personal sports schedule app (called Game Day until Dec 2026; the repository, we
 ## Files
 
 - `index.html`: everything (CSS, HTML, data, script). Keep it plain and unminified.
+- `icon.svg`: the app icon. After changing it, export it again at 180×180 with no transparency as `apple-touch-icon.png`.
 - `updates.json`: schedule changes merged over the built-in data on load. Format is in README.md.
 
 ## What the owner wants

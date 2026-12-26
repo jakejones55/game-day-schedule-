@@ -16,6 +16,7 @@ A personal sports schedule for the NHL, PWHL, NFL, NBA, MLB, PGA Tour, F1, IMSA 
 ## Files
 
 - `index.html`: the whole app, including the schedules loaded on Dec 25, 2026
+- `icon.svg`, `apple-touch-icon.png`: the app icon, and the 180px copy the iPhone Home Screen uses
 - `updates.json`: schedule changes the app applies when it opens
 
 There is no build step. Because the app fetches `updates.json`, open it through a web server:
