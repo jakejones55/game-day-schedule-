@@ -1,0 +1,42 @@
+# Game Day Schedule
+
+Personal sports schedule app, used mostly on an iPhone. One static page, no build step, no dependencies beyond a Google Font.
+
+## Files
+
+- `index.html`: everything (CSS, HTML, data, script). Keep it plain and unminified.
+- `updates.json`: schedule changes merged over the built-in data on load. Format is in README.md.
+
+## What the owner wants
+
+- A clean, sleek, modern look: near-black background, gray cards, white text, color only from teams and small league dots.
+- Toggles for sports and favorite teams, a way to see every game in a league, and alerts for favorite teams and events.
+- Every feature must work at 375px wide with no sideways scroll.
+
+## How index.html is organized
+
+- `T` / `team`: teams per league as `ABBR|City|Name|color`. `G`: games. `E`: dated events, tournaments and races.
+- `season(...)` loads NHL and NBA as `MMDD`, then an Eastern time (`19`, `1930`) followed by `AWAY@HOME` games. `#note` adds a note. US clocks change on 2027-03-14 and the loader handles it.
+- PWHL lines: `*` means venue TBD, `?` means time TBD.
+- `O`: F1 circuit outlines (plus Watkins Glen), from f1-circuits, MIT. Keep the notice. `OV`/`SH`: simplified NASCAR oval diagrams.
+- `S`: saved state in localStorage key `gameday`. `S.n` is the migration version. When adding a league, bump it and add the league to `S.on`, so existing users see it. Never rename saved ids.
+- `draw()` re-renders everything. `merge()` applies updates.json and must strip markup from its values.
+
+## Where it runs
+
+- The live copy is a private Claude artifact: https://claude.ai/artifact/RNGQkKmr4dAiSfrqAkN4bv
+- Pushing here does not update that artifact. It has to be republished with the new `index.html`.
+- A daily scheduled task (4:41 AM Eastern) rewrites `updates.json` in the artifact only. Never overwrite the artifact's `updates.json` with the copy in this repository, and keep the format compatible.
+- Artifact pages can't fetch other sites or load remote images. "Add to calendar" uses the artifact `downloads` capability, so it does nothing elsewhere until a normal browser download is added as a fallback.
+
+## Checks
+
+- Open it with `python3 -m http.server`, then test at 375px: every league tab, month buttons, a team page, game bells, and the alerts file.
+- NHL teams play 84 games and NBA teams 82. After changing schedule data, count games per team.
+
+## Known gaps and ideas
+
+- MLB has key dates only (lockout since Dec 2, 2026). No 2027 games are loaded.
+- Golf courses, most IMSA tracks and NASCAR road courses have only an Apple Maps link.
+- The Apple Maps links and calendar import haven't been confirmed on a real iPhone.
+- Ideas discussed: live scores with a spoiler option, where to watch, Home Screen widget, month calendar view, must-watch tags, free-night finder, watch log, more sports, favorite golfers and drivers.
