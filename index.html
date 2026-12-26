@@ -96,7 +96,7 @@ details{margin-top:30px;color:var(--dim);font-size:14px}summary{min-height:44px;
 .inf{display:flex;align-items:center;gap:12px;min-height:60px;width:100%}
 .inf>span{flex:1}.inf b{display:block;font-weight:500;line-height:1.3}.inf small{display:block;color:var(--dim);line-height:1.35;margin-top:2px}
 .inf svg{flex:none;width:46px}.inf svg path{fill:none;stroke:var(--dim);stroke-width:13;stroke-linejoin:round}
-.inf svg.pl path{stroke-width:9}.inf svg[fill]{width:16px;color:var(--dim)}.inf svg[fill] path{stroke-width:2}
+.inf svg.pl path{stroke-width:9}.inf svg.more path,.vn .more path{stroke-width:7}.inf svg.more .lite,.vn .more .lite{stroke-width:5;opacity:.6}.inf svg[fill]{width:16px;color:var(--dim)}.inf svg[fill] path{stroke-width:2}
 .bell{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--dim)}
 .bell svg{width:21px;height:21px}
 .bell[aria-pressed=true]{color:var(--ink)}.bell[aria-pressed=true] path{fill:currentColor}
@@ -671,14 +671,14 @@ MLB:'Chase Field|Sutter Health Park|Truist Park|Camden Yards|Fenway Park|Wrigley
 for(const l in HV){const a=HV[l].split('|');if(a.length!==T[l].length)console.error('venues',l,a.length);T[l].forEach((t,i)=>t.v=a[i])}
 const NV={'Winter Classic':'Rice-Eccles Stadium','Stadium Series':'AT&T Stadium','Paris':'Accor Arena, Paris','Manchester':'Co-op Live, Manchester','Venue TBD':''};
 const venue=g=>g.n in NV?NV[g.n]:g.h.v,amp=s=>s.replace(/&/g,'&amp;');
-// Venue drawings: [playing surface, fine markings, stands]. Small icons show the surface alone. Not to scale.
+// Venue drawings: [playing surface, fine markings, stands, light lines for the small icon if any]. Small icons leave out the fine markings and stands. Not to scale.
 const RINK=['M90 50H230A28 28 0 0 1 258 78V112A28 28 0 0 1 230 140H90A28 28 0 0 1 62 112V78A28 28 0 0 1 90 50ZM160 50V140M146 95a14 14 0 1 0 28 0a14 14 0 1 0-28 0','M130 50V140M190 50V140M76 54V136M244 54V136M76 87a8 8 0 0 1 0 16M244 87a8 8 0 0 0 0 16M88 72a9 9 0 1 0 18 0a9 9 0 1 0-18 0M88 118a9 9 0 1 0 18 0a9 9 0 1 0-18 0M214 72a9 9 0 1 0 18 0a9 9 0 1 0-18 0M214 118a9 9 0 1 0 18 0a9 9 0 1 0-18 0','M95 8H225A87 87 0 0 1 225 182H95A87 87 0 0 1 95 8ZM95 29H225A66 66 0 0 1 225 161H95A66 66 0 0 1 95 29Z'];
 const PL={NHL:RINK,PWHL:RINK,
 NBA:['M65 45H255V145H65ZM160 45V145M148 95a12 12 0 1 0 24 0a12 12 0 1 0-24 0M65 50.500H93A48 48 0 0 1 93 139.500H65M255 50.500H227A48 48 0 0 0 227 139.500H255','M65 79H103V111H65M255 79H217V111H255M103 83a12 12 0 0 1 0 24M217 83a12 12 0 0 0 0 24',RINK[2]],
-NFL:['M55 48H265V142H55ZM72.500 48V142M247.500 48V142M160 48V142','M90 48V142M107.500 48V142M125 48V142M142.500 48V142M177.500 48V142M195 48V142M212.500 48V142M230 48V142','M100 5H220Q314 5 314 95T220 185H100Q6 185 6 95T100 5ZM104 26H216Q290 26 290 95T216 164H104Q30 164 30 95T104 26Z'],
+NFL:['M55 48H265V142H55ZM72.500 48V142M247.500 48V142M160 48V85M160 105V142M144 95Q160 75 176 95Q160 115 144 95Z','M90 48V142M107.5 48V142M125 48V142M142.5 48V142M177.5 48V142M195 48V142M212.5 48V142M230 48V142M76.875 82v4M76.875 104v4M81.25 82v4M81.25 104v4M85.625 82v4M85.625 104v4M94.375 82v4M94.375 104v4M98.75 82v4M98.75 104v4M103.125 82v4M103.125 104v4M111.875 82v4M111.875 104v4M116.25 82v4M116.25 104v4M120.625 82v4M120.625 104v4M129.375 82v4M129.375 104v4M133.75 82v4M133.75 104v4M186.25 82v4M186.25 104v4M190.625 82v4M190.625 104v4M199.375 82v4M199.375 104v4M203.75 82v4M203.75 104v4M208.125 82v4M208.125 104v4M216.875 82v4M216.875 104v4M221.25 82v4M221.25 104v4M225.625 82v4M225.625 104v4M234.375 82v4M234.375 104v4M238.75 82v4M238.75 104v4M243.125 82v4M243.125 104v4M55 65.5L72.5 48.0M55 78.25L72.5 60.75M55 91L72.5 73.5M55 103.75L72.5 86.25M55 116.5L72.5 99.0M55 129.25L72.5 111.75M55 142L72.5 124.5M247.5 65.5L265.0 48.0M247.5 78.25L265.0 60.75M247.5 91L265.0 73.5M247.5 103.75L265.0 86.25M247.5 116.5L265.0 99.0M247.5 129.25L265.0 111.75M247.5 142L265.0 124.5M55 86H46V104H55M265 86H274V104H265M152 95H168M156 92V98M160 92V98M164 92V98','M100 5H220Q314 5 314 95T220 185H100Q6 185 6 95T100 5ZM104 26H216Q290 26 290 95T216 164H104Q30 164 30 95T104 26Z','M107.500 48V142M212.500 48V142'],
 MLB:['M160 158L89 87A78 78 0 0 1 231 87ZM160 158L134 132L160 106L186 132Z','M126 124A38 38 0 0 1 194 124M155 132a5 5 0 1 0 10 0a5 5 0 1 0-10 0','M95 48A84 84 0 1 0 225 48M75 40A98 98 0 0 0 95 175M245 40A98 98 0 0 1 225 175'],
 PGA:['M72 132C92 96 140 142 168 108S222 48 250 66S244 112 208 122S112 166 88 160S60 152 72 132ZM228 84V34L254 44L228 54','M206 86a22 13 0 1 0 44 0a22 13 0 1 0-44 0','']};
-const place=(l,big)=>PL[l]?`<svg class="pl" viewBox="${big&&PL[l][2]?'0 0 320 190':'50 30 220 140'}" aria-hidden="true"><path d="${PL[l][0]}"/>${big?`<path class="fine" d="${PL[l][1]}"/><path class="bowl" d="${PL[l][2]}"/>`:''}</svg>`:'';
+const place=(l,big)=>PL[l]?`<svg class="pl${PL[l][3]?' more':''}" viewBox="${big&&PL[l][2]?'0 0 320 190':'50 30 220 140'}" aria-hidden="true"><path d="${PL[l][0]}"/>${big?`<path class="fine" d="${PL[l][1]}"/><path class="bowl" d="${PL[l][2]}"/>`:PL[l][3]?`<path class="lite" d="${PL[l][3]}"/>`:''}</svg>`:'';
 const op=new Set();
 E.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
 const L=['NHL','PWHL','NFL','NBA','MLB','PGA','RACE'],nm=l=>l==='RACE'?'Motorsports':l,K=l=>`--k:var(--${l.toLowerCase()})`;
