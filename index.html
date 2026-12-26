@@ -874,7 +874,28 @@ async function scores(){
     try{const r=await fetch(`https://site.api.espn.com/apis/site/v2/sports/${FEED[l]}/scoreboard?dates=${d}`,{signal:AbortSignal.timeout(1e4)});if(r.ok)(await r.json()).events?.forEach(e=>score(l,e))}catch{}}));
   busy=false;if(sig()!==was)redraw();
 }
+// Schedule refresh outside Claude: ESPN's next 7 days, in updates.json format, at most every 12 hours. Inside Claude the daily task rewrites updates.json instead.
+async function refresh(){
+  if(window.claude?.use)return;
+  let u=null;try{u=JSON.parse(localStorage.getItem('gameday-feed'))}catch{}
+  const use=()=>{merge(u);redraw()};if(u)use();
+  if(u&&Date.now()-Date.parse(u.updated)<12*HR)return;
+  const jobs=[];for(let i=0;i<7;i++)for(const l in FEED)jobs.push([l,eastern(Date.now()+i*24*HR)]);
+  const games=[],off=[];let bad=0;
+  const work=async()=>{for(let j;j=jobs.shift();){const[l,d]=j;
+    try{const r=await fetch(`https://site.api.espn.com/apis/site/v2/sports/${FEED[l]}/scoreboard?dates=${d}`,{signal:AbortSignal.timeout(15e3)});if(!r.ok)throw 0;
+      for(const e of (await r.json()).events||[]){const c=e.competitions?.[0],st=(c?.status||e.status)?.type,side=k=>c?.competitors?.find(x=>x.homeAway===k)?.team?.displayName,a=side('away'),h=side('home'),t=Date.parse(e.date);
+        if(e.season?.type===1||!who(l,safe(a))||!who(l,safe(h))||!(t>0))continue;
+        const day=eastern(t).replace(/(....)(..)(..)/,'$1-$2-$3');
+        if(st?.name==='STATUS_POSTPONED'||st?.name==='STATUS_CANCELED')off.push([l,day,a,h].join('|'));
+        else if(st?.state==='pre')games.push([l,c.timeValid===false?day:new Date(t).toISOString(),a,h,''].join('|'))}
+    }catch{bad++}}};
+  await Promise.all([work(),work(),work(),work()]);
+  if(bad)return; // try again next time rather than keep half a week
+  u={updated:new Date().toISOString(),off:[...new Set(off)],games:[...new Set(games)],events:[]};try{localStorage.setItem('gameday-feed',JSON.stringify(u))}catch{}
+  use();
+}
 draw();setInterval(tick,15e3);scores();setInterval(scores,3e4);document.addEventListener('visibilitychange',scores);
-fetch('updates.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(u=>{if(u){merge(u);draw();scores()}}).catch(()=>{});
+fetch('updates.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(u=>{if(u){merge(u);draw();scores()}}).catch(()=>{}).then(refresh);
 }
 </script></body></html>
