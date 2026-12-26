@@ -31,7 +31,8 @@ main{max-width:680px;margin:auto;padding:0 16px 128px}
 
 <div id="v-games">
 <style>
-#v-games>h1{font-size:34px;padding:26px 0 6px}
+#v-games>h1{font-size:34px;padding:26px 0 6px;display:flex;align-items:center;gap:11px}
+#cal{width:34px;height:34px;flex:none}#cal path{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}#cal text{fill:currentColor;font-size:12px;font-weight:600;letter-spacing:0;text-anchor:middle}
 #seg{position:sticky;top:0;z-index:2;display:flex;gap:27px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 16px;padding:0 16px;background:var(--bg);border-bottom:1px solid var(--line)}
 #seg::-webkit-scrollbar{display:none}
 #seg button{flex:none;height:48px;font-weight:500;color:var(--dim);border-bottom:2px solid transparent;transition:color .15s}
@@ -47,7 +48,7 @@ main{max-width:680px;margin:auto;padding:0 16px 128px}
 #art svg{display:block;width:100%}#art path{fill:none;stroke:var(--t);stroke-width:7;stroke-linejoin:round}
 #art .pl path{stroke-width:4}#art .pl .fine{stroke-width:2;opacity:.55}#art .pl .bowl{stroke-width:3;opacity:.45}
 </style>
-<h1>Slatee</h1>
+<h1><svg id="cal" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 6H25A4 4 0 0 1 29 10V25A4 4 0 0 1 25 29H7A4 4 0 0 1 3 25V10A4 4 0 0 1 7 6ZM3 12.500H29M10 2.500V8M22 2.500V8"/><text id="today" x="16" y="25.200"></text></svg>Slatee</h1>
 <div id="seg" role="group" aria-label="Schedule"></div>
 <section id="hero" aria-label="Next up"><p id="why"></p><h2 id="match"></h2>
 <div class="foot"><div><div id="count"></div><p id="when"></p></div><div id="art"></div></div></section>
@@ -774,7 +775,7 @@ function redraw(){
   if(k&&!a.isConnected)[...document.querySelectorAll(`[${k.name}="${CSS.escape(k.value)}"]`)].find(x=>x.offsetParent)?.focus({preventScroll:true});
 }
 function draw(){
-  keep();nowOn=onSig();
+  keep();nowOn=onSig();$('today').textContent=new Date().getDate();
   const lg=S.lg,cl=lg==='PGA'||lg==='RACE',up=G.filter(g=>live(g)&&(lg?g.l===lg:S.on.includes(g.l))),p=picks();
   next=cl?null:(!lg&&p[0])||up.find(g=>!over(g));
   const lead=next&&(isF(next.a)&&!isF(next.h)?next.a:next.h),e=cl&&nextE(lg);
