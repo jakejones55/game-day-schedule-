@@ -9,6 +9,7 @@ A personal sports schedule for the NHL, PWHL, NFL, NBA, MLB, PGA Tour, F1, IMSA 
 - Favorite teams and a page for each team
 - Alerts for favorite teams, single games and big events, exported as a calendar file
 - Games in progress move to the top, tinted in both teams' colors, with live scores for the NHL, NFL, NBA and MLB
+- Hide scores in Settings, for watching later. Tap a game to reveal its score
 - Finished games and events disappear on their own
 - Home venue and a simplified drawing for each game
 - Track maps for F1 circuits and simplified diagrams for NASCAR ovals
