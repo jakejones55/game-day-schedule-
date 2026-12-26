@@ -72,7 +72,7 @@ main{max-width:680px;margin:auto;padding:0 16px 128px}
 .live::before{content:"";display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:currentColor;animation:pulse 1.6s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.25}}
 .sub .live{color:var(--ink);font-weight:500}
-.sc{text-align:right;font-size:21px;font-weight:600;line-height:32px;font-variant-numeric:tabular-nums}.sc span{display:block}.sc .lo{color:var(--dim);font-weight:500}.now .sc .lo{color:#d6d6da}
+.sc{text-align:right;font-size:21px;font-weight:600;line-height:32px;font-variant-numeric:tabular-nums}.sc span{display:block}
 .go{display:flex;justify-content:space-between;align-items:center;gap:14px;width:100%;padding:14px 0;min-height:64px}
 .go b{display:block;font-weight:500}.go small{color:var(--dim)}
 .go svg{width:18px;height:18px;flex:none;color:var(--dim)}
@@ -685,8 +685,9 @@ const flip=(a,x)=>a.includes(x)?a.filter(y=>y!==x):[...a,x];
 const isF=t=>S.fav.includes(t.id),hasF=g=>isF(g.a)||isF(g.h);
 const txt=c=>{const n=parseInt(c.slice(1),16);return (n>>16)*.299+(n>>8&255)*.587+(n&255)*.114>150?'#141315':'#fff'};
 // sc: latest score, {s:'pre'|'in'|'post'|'off', a, h, d, at}. An in-progress score older than 10 minutes is not trusted.
-const sc=g=>g.sc&&(g.sc.s!=='in'||Date.now()-g.sc.at<6e5)?g.sc:null,over=g=>['post','off'].includes(sc(g)?.s),pts=g=>['in','post'].includes(sc(g)?.s);
-const dur=g=>g.tbd?10*HR:(g.l==='NFL'?3.25:2.6)*HR,live=g=>g.t+(sc(g)&&sc(g).s!=='pre'?Math.max(dur(g),(over(g)?5:8)*HR):dur(g))>Date.now();
+const sc=g=>g.sc&&(g.sc.s!=='in'||Date.now()-g.sc.at<6e5)?g.sc:null,over=g=>['post','off'].includes(sc(g)?.s),pts=g=>sc(g)?.s==='in';
+const dur=g=>g.tbd?10*HR:(g.l==='NFL'?3.25:2.6)*HR,// live: not finished yet. A final score ends a game at once; without scores it ends after its usual length. Postponed games stay for the day.
+  live=g=>sc(g)?.s!=='post'&&g.t+(sc(g)&&sc(g).s!=='pre'?Math.max(dur(g),(over(g)?5:8)*HR):dur(g))>Date.now();
 const on=g=>sc(g)?.s==='in'||!g.tbd&&g.t<=Date.now()&&live(g)&&!sc(g);
 const state=g=>on(g)?`<span class="live">${pts(g)?'Live':'Underway'}</span>${pts(g)?' · '+sc(g).d:''}`:over(g)?sc(g).d:'';
 const tint=g=>`--a:${g.a.c};--h:${g.h.c}`;
@@ -694,7 +695,8 @@ const day=t=>new Date(t).toDateString(),hm=t=>new Date(t).toLocaleTimeString([],
 const clock=g=>g.tbd?'Time TBD':hm(g.t);
 const dname=(t,far)=>{const d=day(t),n=new Date();if(d===n.toDateString())return'Today';n.setDate(n.getDate()+1);if(d===n.toDateString())return'Tomorrow';if(far&&t-Date.now()>6*24*HR)return new Date(t).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});return new Date(t).toLocaleDateString([],{weekday:'long'})};
 const ymd=s=>{const[y,m,d]=s.split('-');return new Date(+y,m-1,+d)};
-const evLive=e=>{const d=ymd(e.to||e.d);d.setDate(d.getDate()+1);return d>Date.now()};
+// an event that is one loaded game (Winter Classic, Paris Game) ends with that game, others after their last day
+const evLive=e=>{const d=ymd(e.to||e.d),g=!e.to&&G.find(g=>g.l===e.l&&g.n&&e.n.startsWith(g.n)&&Math.abs(g.t-d)<36*HR);if(g)return live(g);d.setDate(d.getDate()+1);return d>Date.now()};
 const ic=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${p}"/></svg>`;
 const bell=ic('M6 9a6 6 0 0 1 12 0c0 6 2.5 7 2.5 8h-17c0-1 2.5-2 2.5-8M10 21h4'),chev=ic('M9 5l7 7-7 7');
 const NI={games:'M4 6h16v14H4zM4 10.500h16M8 3v4M16 3v4',events:'M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1 5 3.500 5M17 6h3c0 3-1 5-3.500 5M12 14v5M8 20h8',teams:'M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900-5.200-2.800-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z',alerts:'M6 9a6 6 0 0 1 12 0c0 6 2.500 7 2.500 8h-17c0-1 2.500-2 2.500-8M10 21h4'};
@@ -707,7 +709,7 @@ const noMLB=()=>!G.some(g=>g.l==='MLB'&&live(g));
 const evs=()=>E.filter(e=>evLive(e)&&S.ev.includes(e.id)&&onE(e));
 const left=m=>m>=1440?`${Math.floor(m/1440)}d ${Math.floor(m/60)%24}h`:m>=60?`${Math.floor(m/60)}h ${m%60}m`:`${m} min`;
 let next,fo=false,mo='',y0=0;
-let nowOn='';const onSig=()=>G.filter(on).map(g=>g.id+pts(g)).join();
+let nowOn='';const onSig=()=>[day(Date.now()),G.filter(live).length,E.filter(evLive).length,...G.filter(on).map(g=>g.id+pts(g))].join();
 function tick(){
   if(next&&!live(next)||onSig()!==nowOn)return redraw();
   if(!next)return;
@@ -757,7 +759,7 @@ function draw(){
   const mine=S.mine&&!lg,show=mine?up.filter(hasF):lg?(mo?up.filter(g=>mk(g.t)===mo):(up.length<40?up:up.filter(g=>g.t<Date.now()+14*24*HR))):up.filter(g=>g.t<Date.now()+7*24*HR),pick=mine&&!S.fav.length;
   const tm=t=>`<button class="tm ${isF(t)?'fav':''}" data-tp="${t.id}"><i style="background:${t.c}"></i>${t.full}</button>`;
   const game=g=>{const x=hasF(g)&&!over(g)&&p.find(o=>o!==g&&o.t<g.t+dur(g)&&g.t<o.t+dur(o)),{v,q}=venue(g),k='v'+g.id,s=sc(g),sub=[state(g),g.n,x&&`Overlaps with ${x.a.name} at ${x.h.name}`].filter(Boolean).join(' · ');
-    const lo=(a,b)=>over(g)&&+a<+b?' class="lo"':'',col=pts(g)?`<div class="sc"><span${lo(s.a,s.h)}>${s.a}</span><span${lo(s.h,s.a)}>${s.h}</span></div>`:`<time datetime="${new Date(g.t).toISOString()}">${clock(g)}<small${lg?'':' class="lg"'}>${lg?'':g.l}</small></time>`;
+    const col=pts(g)?`<div class="sc"><span>${s.a}</span><span>${s.h}</span></div>`:`<time datetime="${new Date(g.t).toISOString()}">${clock(g)}<small${lg?'':' class="lg"'}>${lg?'':g.l}</small></time>`;
     return`<div class="game${on(g)?' now':''}" style="${K(g.l)};${tint(g)}"><div>${tm(g.a)}${tm(g.h)}</div>${col}${over(g)?'<span></span>':gbell(g)}${sub?`<div class="sub">${sub}</div>`:''}${v?`<div class="sub"><button class="vn" data-p="${k}" aria-expanded="${op.has(k)}">${place(g.l)}<span>${amp(v)}</span></button></div>${op.has(k)?spot(g.l,v,q):''}`:''}</div>`};
   const go=(attr,t,s)=>`<button class="go" ${attr}><span><b>${t}</b><small>${s}</small></span>${chev}</button>`;
   const more=lg?(lg==='MLB'&&noMLB()?go('data-v="events"','Key MLB dates','Spring training, Opening Day and more'):''):S.mine?'':[['PGA','Golf'],['RACE','Motorsports']].map(([l,w])=>{const e=S.on.includes(l)&&nextE(l);return e?go(`data-g="${l}"`,e.n,`${w} · starts ${ymd(e.d).toLocaleDateString([],{month:'short',day:'numeric'})}`):''}).join('')+(S.on.includes('MLB')&&noMLB()?go('data-v="events"','MLB is in the offseason','Spring training scheduled for Feb 19'):'');

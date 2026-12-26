@@ -20,7 +20,7 @@ Personal sports schedule app, used mostly on an iPhone. One static page, no buil
 - PWHL lines: `*` means venue TBD, `?` means time TBD.
 - `O`: F1 circuit outlines (plus Watkins Glen), from f1-circuits, MIT. Keep the notice. `OV`/`SH`: simplified NASCAR oval diagrams.
 - `HV`: home venues, in the same order as `T`. `NV`: neutral-site venues by game note. `PL`: venue drawings per sport, drawn by `place()`.
-- `scores()`: polls ESPN every 30 seconds while a game is on and sets `g.sc`. It is skipped inside Claude. `on(g)` and `over(g)` say if a game is in progress or finished.
+- `scores()`: polls ESPN every 30 seconds while a game is on and sets `g.sc`. It is skipped inside Claude. `on(g)` and `over(g)` say if a game is in progress, or final or postponed. `live(g)` and `evLive(e)` are false once it has ended, and ended items are never shown.
 - `S`: saved state in localStorage key `gameday`. `S.n` is the migration version. When adding a league, bump it and add the league to `S.on`, so existing users see it. Never rename saved ids.
 - `draw()` re-renders everything. `merge()` applies updates.json and must strip markup from its values.
 
