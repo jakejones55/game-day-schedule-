@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Game day schedule</title>
+<title>Slatee</title>
 <meta name="claude:search" content="A personal sports schedule app for the NHL, PWHL, NFL, NBA, MLB, PGA Tour and motorsports (F1, IMSA, NASCAR). Pick favorite teams, switch leagues on and off, open one league to see its whole season by month, open a team page, set an alert on any single game, see a countdown to the next one, turn on big events, see track previews, and export alerts to a phone calendar. Minimal dark phone layout with league tabs, grouped lists and a card in the team's color. Also: sports calendar, game tracker, fixture list.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
@@ -45,7 +45,7 @@ main{max-width:680px;margin:auto;padding:0 16px 128px}
 #art svg{display:block;width:100%}#art path{fill:none;stroke:var(--t);stroke-width:7;stroke-linejoin:round}
 #art .pl path{stroke-width:4}#art .pl .fine{stroke-width:2;opacity:.55}#art .pl .bowl{stroke-width:3;opacity:.45}
 </style>
-<h1>Game day</h1>
+<h1>Slatee</h1>
 <div id="seg" role="group" aria-label="Schedule"></div>
 <section id="hero" aria-label="Next up"><p id="why"></p><h2 id="match"></h2>
 <div class="foot"><div><div id="count"></div><p id="when"></p></div><div id="art"></div></div></section>
@@ -846,7 +846,7 @@ function saveFile(name,data){
 let dl=null;window.claude?.use?.('downloads').then(d=>dl=d).catch(()=>{});
 $('save').addEventListener('click',async()=>{
   if(!dl&&window.claude?.use){$('msg').textContent="Calendar export isn't available in this view. Try opening the page in your browser.";return}
-  try{if(dl)await dl.save({filename:'game-day.ics',data:ics()});else saveFile('game-day.ics',ics());$('msg').textContent='File ready. Open it with Calendar and add all events.'}
+  try{if(dl)await dl.save({filename:'slatee.ics',data:ics()});else saveFile('slatee.ics',ics());$('msg').textContent='File ready. Open it with Calendar and add all events.'}
   catch(x){$('msg').textContent=x?.code==='declined'?'Nothing was added.':"The file couldn't be saved here. Try opening the page in your browser."}
 });
 // updates.json, refreshed by a scheduled task: {updated, mlbNote, off:["L|YYYY-MM-DD|Away|Home"], games:["L|ISO start or YYYY-MM-DD if time TBD|Away|Home|note"], events:["L|start|end or blank|name|detail"]}

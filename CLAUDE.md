@@ -1,6 +1,6 @@
-# Game Day Schedule
+# Slatee
 
-Personal sports schedule app, used mostly on an iPhone. One static page, no build step, no dependencies beyond a Google Font.
+Personal sports schedule app (called Game Day until Dec 2026; the repository, web address, localStorage keys and calendar UIDs keep the old name on purpose), used mostly on an iPhone. One static page, no build step, no dependencies beyond a Google Font.
 
 ## Files
 
