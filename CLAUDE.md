@@ -22,6 +22,7 @@ Personal sports schedule app, used mostly on an iPhone. One static page, no buil
 - `HV`: home venues, in the same order as `T`. `NV`: neutral-site venues by game note. `PL`: venue drawings per sport, drawn by `place()`.
 - `scores()`: polls ESPN every 30 seconds while a game is on and sets `g.sc`. It is skipped inside Claude. `on(g)` and `over(g)` say if a game is in progress, or final or postponed. `live(g)` and `evLive(e)` are false once it has ended, and ended items are never shown.
 - `refresh()`: outside Claude, loads ESPN's next 7 days through `merge()` and caches them in localStorage key `gameday-feed`.
+- `S.on`: leagues the owner follows, set with the switches in `.lgs` on Games and Teams. Anything new that lists games, events or teams must respect it. Team search covers every league, and starring a team turns its league on.
 - `S`: saved state in localStorage key `gameday`. `S.n` is the migration version. When adding a league, bump it and add the league to `S.on`, so existing users see it. Never rename saved ids.
 - `draw()` re-renders everything. `merge()` applies updates.json and must strip markup from its values.
 

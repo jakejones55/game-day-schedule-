@@ -4,6 +4,7 @@ A personal sports schedule for the NHL, PWHL, NFL, NBA, MLB, PGA Tour, F1, IMSA 
 
 ## Features
 
+- Switches for the leagues you follow. A league that is off disappears from tabs, games, events, teams, alerts and scores until it is turned back on
 - League tabs, plus My mix for your own combination
 - Favorite teams and a page for each team
 - Alerts for favorite teams, single games and big events, exported as a calendar file
