@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Game day schedule</title>
+<meta name="claude:search" content="A personal sports schedule app for the NHL, PWHL, NFL, NBA, MLB, PGA Tour and motorsports (F1, IMSA, NASCAR). Pick favorite teams, switch leagues on and off, open one league to see its whole season by month, open a team page, set an alert on any single game, see a countdown to the next one, turn on big events, see track previews, and export alerts to a phone calendar. Minimal dark phone layout with league tabs, grouped lists and a card in the team's color. Also: sports calendar, game tracker, fixture list.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0f0f10;--panel:#1a1a1c;--up:#2a2a2d;--line:#2b2b2e;--ink:#f7f7f5;--dim:#a3a3a8;--nhl:#7fd3ff;--nfl:#ff8a5c;--mlb:#ff7d9c;--pwhl:#5fe0c8;--nba:#c9adff;--pga:#8fdc9a;--race:#ff6b6b;--f1:#ff6b6b;--imsa:#7fb0ff;--nascar:#ffd84d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Geist,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3{font-weight:600;letter-spacing:-.03em;line-height:1.08;margin:0}
+p{margin:0}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0;text-align:left}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+main{max-width:680px;margin:auto;padding:0 16px 128px}
+[hidden]{display:none!important}
+.dim{color:var(--dim)}small{font-size:14px}
+.top{font-size:34px;padding:26px 0 8px}
+.card{background:var(--panel);border-radius:20px;padding:0 16px}
+.card>*+*{border-top:1px solid var(--line)}
+.hd{display:flex;justify-content:space-between;align-items:baseline;margin:30px 4px 10px}
+.hd h3{font-size:20px}.hd span{font-size:14px;color:var(--dim)}
+.lg::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--k);margin-right:7px;vertical-align:1px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<main>
+
+<div id="v-games">
+<style>
+#v-games>h1{font-size:34px;padding:26px 0 6px}
+#seg{position:sticky;top:0;z-index:2;display:flex;gap:27px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 16px;padding:0 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+#seg::-webkit-scrollbar{display:none}
+#seg button{flex:none;height:48px;font-weight:500;color:var(--dim);border-bottom:2px solid transparent;transition:color .15s}
+#seg button[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
+#hero{--c:#2a2a2d;--t:#fff;background:var(--c);color:var(--t);border-radius:24px;padding:18px 20px 20px;box-shadow:inset 0 0 0 1px #ffffff1f;transition:background .3s}
+#why{font-size:14px;font-weight:500}
+#match{font-size:clamp(32px,9.4vw,46px);margin:6px 0 26px}
+#match span{display:block}
+.foot{display:flex;justify-content:space-between;align-items:flex-end;gap:16px}
+#count{font-size:26px;font-weight:600;letter-spacing:-.02em;line-height:1.2;font-variant-numeric:tabular-nums}
+#when{font-size:15px}
+#art{flex:none;width:36%;max-width:190px}#art:empty{display:none}
+#art svg{display:block;width:100%}#art path{fill:none;stroke:var(--t);stroke-width:7;stroke-linejoin:round}
+</style>
+<h1>Game day</h1>
+<div id="seg" role="group" aria-label="Schedule"></div>
+<section id="hero" aria-label="Next up"><p id="why"></p><h2 id="match"></h2>
+<div class="foot"><div><div id="count"></div><p id="when"></p></div><div id="art"></div></div></section>
+<style>
+.chips{display:flex;flex-wrap:wrap;gap:0 8px;padding-top:10px}
+.chips:not([hidden])+.chips{padding-top:0}
+.chip{height:44px;padding:0 14px;border:solid transparent;border-width:4px 0;background:var(--panel) padding-box;border-radius:24px;font-size:15px;font-weight:500;color:var(--dim)}
+.chip[aria-pressed=true]{background-color:var(--ink);color:#0f0f10}
+.chip[aria-expanded]{color:var(--ink)}
+.game{display:grid;grid-template-columns:1fr auto 44px;gap:2px 6px;align-items:center;padding:9px 0}
+.game .bell,.ev .bell{margin-right:-11px}
+.tm{display:flex;align-items:center;gap:10px;font-weight:500;line-height:1.3;width:100%;min-height:32px}
+.tm i{width:9px;height:9px;border-radius:50%;flex:none;box-shadow:0 0 0 1px #ffffff4d}
+.fav::after{content:"★";font-size:13px}
+.game time{text-align:right;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.65}
+.game time small{display:block;font-weight:400;color:var(--dim);line-height:1.6}
+.sub{grid-column:1/-1;font-size:14px;color:var(--dim)}
+.go{display:flex;justify-content:space-between;align-items:center;gap:14px;width:100%;padding:14px 0;min-height:64px}
+.go b{display:block;font-weight:500}.go small{color:var(--dim)}
+.go svg{width:18px;height:18px;flex:none;color:var(--dim)}
+.none{background:var(--panel);border-radius:20px;padding:22px 20px;margin-top:20px}
+.none h2{font-size:22px;margin-bottom:6px}.none p{color:var(--dim)}
+.cta{height:50px;padding:0 22px;border-radius:25px;background:var(--ink);color:#0f0f10;font-weight:600}
+.none .cta{margin-top:16px}.cta:disabled{opacity:.4}
+details{margin-top:30px;color:var(--dim);font-size:14px}summary{min-height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+</style>
+<div class="chips" id="bar"></div>
+<div class="chips" id="chips"></div>
+<div id="list"></div>
+<details><summary id="upd">Schedules loaded Dec 25</summary>
+<p>Covers the rest of the NHL, NBA, NFL and PWHL regular seasons, and the 2027 PGA Tour, F1, IMSA and NASCAR Cup seasons. Circuit outlines: f1-circuits by Tomislav Bacinger (MIT License). NHL and NBA schedules: Hockey Reference and Basketball Reference. Oval lengths and banking: Wikipedia.</p></details>
+</div>
+
+<style>
+.ev{display:grid;grid-template-columns:50px 1fr 44px;gap:0 12px;align-items:center;padding:6px 0}
+.dt{font-weight:600;font-size:17px;white-space:nowrap;letter-spacing:-.03em;line-height:1.3;font-variant-numeric:tabular-nums}
+.dt small{display:block;font-weight:400;font-size:13px;letter-spacing:0;color:var(--dim)}
+.inf{display:flex;align-items:center;gap:12px;min-height:60px;width:100%}
+.inf>span{flex:1}.inf b{display:block;font-weight:500;line-height:1.3}.inf small{display:block;color:var(--dim);line-height:1.35;margin-top:2px}
+.inf svg{flex:none;width:46px}.inf svg path{fill:none;stroke:var(--dim);stroke-width:13;stroke-linejoin:round}
+.inf svg[fill]{width:16px;color:var(--dim)}.inf svg[fill] path{stroke-width:2}
+.bell{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--dim)}
+.bell svg{width:21px;height:21px}
+.bell[aria-pressed=true]{color:var(--ink)}.bell[aria-pressed=true] path{fill:currentColor}
+.map{grid-column:1/-1;padding:10px 0 12px;text-align:center}
+.map svg{display:block;width:100%;max-width:360px;margin:6px auto 12px}
+.map path{fill:none;stroke:var(--k);stroke-width:5;stroke-linejoin:round}
+.map p{font-size:14px;color:var(--dim)}.map p b{display:block;color:var(--ink);font-size:16px;font-weight:500}
+.map a{display:inline-flex;align-items:center;height:44px;margin-top:8px;padding:0 18px;border-radius:22px;background:var(--up);color:var(--ink);font-size:15px;font-weight:500;text-decoration:none}
+#lock{font-size:14px;color:var(--dim);margin-top:14px}
+</style>
+<div id="v-events" hidden>
+<h1 class="top">Events</h1>
+<p class="dim">Tap a bell to get an alert.</p>
+<div id="events"></div>
+<p id="lock">MLB dates may move. Owners locked out players on Dec 2, so spring training and Opening Day depend on a new labor deal.</p>
+</div>
+
+<style>
+#q{width:100%;height:48px;border-radius:24px;border:0;background:var(--panel);padding:0 18px;font-size:16px;margin-top:8px}
+#q::placeholder{color:var(--dim)}
+.teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.team{display:flex;align-items:center;border-radius:16px;background:var(--panel);line-height:1.25}
+.team>button:first-child{flex:1;display:flex;align-items:center;gap:11px;min-height:58px;padding:8px 0 8px 14px}.star{width:44px;height:52px;display:grid;place-items:center;color:var(--dim)}.star svg{width:20px;height:20px}.star[aria-pressed=true]{color:var(--ink)}.star[aria-pressed=true] path{fill:currentColor}
+.team span{flex:1}.team b{display:block;font-weight:500}.team small{color:var(--dim)}
+.team i{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none;box-shadow:0 0 0 1px #ffffff4d}
+.team.on{background:var(--up);box-shadow:inset 0 0 0 1.5px var(--ink)}
+</style>
+<style>
+.back{height:48px;margin:14px 0 6px -6px;display:flex;align-items:center;gap:4px;font-weight:500;color:var(--dim)}
+.back svg{width:20px;height:20px;transform:scaleX(-1)}
+#th{border-radius:24px;padding:18px 20px 20px;box-shadow:inset 0 0 0 1px #ffffff1f}
+#th .foot{align-items:center;margin-top:24px}#th h1{font-size:clamp(32px,9.4vw,46px);margin-top:6px}#th p{font-size:15px}
+#th .star{flex:none;color:inherit;width:52px;height:52px;border-radius:50%;box-shadow:inset 0 0 0 1.5px currentColor}
+#th .big{font-size:26px;font-weight:600;letter-spacing:-.02em}
+</style>
+<div id="v-team" hidden>
+<button class="back" data-back></button>
+<section id="th"></section>
+<div id="tl"></div>
+</div>
+<div id="v-teams" hidden>
+<h1 class="top">Teams</h1>
+<input id="q" type="search" placeholder="Search city or team" aria-label="Search teams">
+<div id="teams"></div>
+</div>
+
+<style>
+.row{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:58px}
+.row select{height:44px;border:0;background:var(--panel);font-size:16px;color:var(--dim);text-align:right}
+#v-alerts .card{margin-top:18px}
+#inc{padding:0 16px;margin:0;list-style:none}#v-alerts #inc{margin-top:0}
+#inc li{padding:12px 0}#inc b{display:block;font-weight:500}
+#save{width:100%;margin-top:20px;text-align:center}#msg{text-align:center;margin-top:12px;font-size:14px}
+</style>
+<div id="v-alerts" hidden>
+<h1 class="top">Alerts</h1>
+<p class="dim">Add these to your phone's calendar and it will remind you. If a game time changes later, add them again.</p>
+<div class="card"><div class="row"><label for="lead">Before games</label><select id="lead"><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="180">3 hours</option></select></div>
+<div class="row"><span>All-day events</span><span class="dim">9 AM, first day</span></div></div>
+<div class="hd"><h3 id="incH"></h3></div>
+<ul id="inc" class="card"></ul>
+<button class="cta" id="save">Add to calendar</button>
+<p id="msg" role="status" class="dim"></p>
+</div>
+</main>
+
+<style>
+nav{position:fixed;inset:auto 0 0;padding:20px 16px max(14px,env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,var(--bg) 60%);pointer-events:none}
+#nav{pointer-events:auto;max-width:380px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr);padding:5px;border-radius:32px;background:#242427;box-shadow:inset 0 0 0 1px #ffffff14,0 8px 24px #0009}
+#nav button{height:52px;border-radius:27px;font-size:13px;font-weight:500;color:var(--dim);display:grid;place-items:center;align-content:center;gap:2px}
+#nav svg{width:21px;height:21px}
+#nav button[aria-current=page]{background:#3a3a3e;color:var(--ink)}
+</style>
+<nav aria-label="Views"><div id="nav"></div></nav>
+
+<script>
+{
+const $=i=>document.getElementById(i),HR=36e5;
+// league teams: "ABBR|City|Name|color"
+const T={NHL:`ANA|Anaheim|Ducks|#f47a38;BOS|Boston|Bruins|#fcb514;BUF|Buffalo|Sabres|#003087;CGY|Calgary|Flames|#c8102e;CAR|Carolina|Hurricanes|#ce1126;CHI|Chicago|Blackhawks|#cf0a2c;COL|Colorado|Avalanche|#6f263d;CBJ|Columbus|Blue Jackets|#002654;DAL|Dallas|Stars|#006847;DET|Detroit|Red Wings|#ce1126;EDM|Edmonton|Oilers|#fc4c02;FLA|Florida|Panthers|#c8102e;LA|Los Angeles|Kings|#a2aaad;MIN|Minnesota|Wild|#154734;MTL|Montreal|Canadiens|#af1e2d;NSH|Nashville|Predators|#ffb81c;NJ|New Jersey|Devils|#ce1126;NYI|New York|Islanders|#00539b;NYR|New York|Rangers|#0038a8;OTT|Ottawa|Senators|#c52032;PHI|Philadelphia|Flyers|#f74902;PIT|Pittsburgh|Penguins|#fcb514;SJ|San Jose|Sharks|#006d75;SEA|Seattle|Kraken|#99d9d9;STL|St. Louis|Blues|#002f87;TB|Tampa Bay|Lightning|#002868;TOR|Toronto|Maple Leafs|#00205b;UTA|Utah|Mammoth|#71afe5;VAN|Vancouver|Canucks|#00205b;VGK|Vegas|Golden Knights|#b4975a;WSH|Washington|Capitals|#c8102e;WPG|Winnipeg|Jets|#041e42`,
+NFL:`ARI|Arizona|Cardinals|#97233f;ATL|Atlanta|Falcons|#a71930;BAL|Baltimore|Ravens|#241773;BUF|Buffalo|Bills|#00338d;CAR|Carolina|Panthers|#0085ca;CHI|Chicago|Bears|#c83803;CIN|Cincinnati|Bengals|#fb4f14;CLE|Cleveland|Browns|#ff3c00;DAL|Dallas|Cowboys|#003594;DEN|Denver|Broncos|#fb4f14;DET|Detroit|Lions|#0076b6;GB|Green Bay|Packers|#203731;HOU|Houston|Texans|#03202f;IND|Indianapolis|Colts|#002c5f;JAC|Jacksonville|Jaguars|#006778;KC|Kansas City|Chiefs|#e31837;LV|Las Vegas|Raiders|#a5acaf;LAC|Los Angeles|Chargers|#0080c6;LA|Los Angeles|Rams|#003594;MIA|Miami|Dolphins|#008e97;MIN|Minnesota|Vikings|#4f2683;NE|New England|Patriots|#002244;NO|New Orleans|Saints|#d3bc8d;NYG|New York|Giants|#0b2265;NYJ|New York|Jets|#125740;PHI|Philadelphia|Eagles|#004c54;PIT|Pittsburgh|Steelers|#ffb612;SF|San Francisco|49ers|#aa0000;SEA|Seattle|Seahawks|#002244;TB|Tampa Bay|Buccaneers|#d50a0a;TEN|Tennessee|Titans|#4b92db;WAS|Washington|Commanders|#5a1414`,
+PWHL:`BOS|Boston|Fleet|#173f35;DET|Detroit|Clutch|#c8202f;HAM|Hamilton|Havoc|#e8641b;MIN|Minnesota|Frost|#4b2a8c;MTL|Montréal|Victoire|#862633;NY|New York|Sirens|#00a89d;OTT|Ottawa|Charge|#a6192e;SJ|San Jose|Sea Lions|#2f7fb0;SEA|Seattle|Torrent|#0c5256;TOR|Toronto|Sceptres|#0067b9;VAN|Vancouver|Goldeneyes|#0f4777;LV|Vegas|Vanguards|#3f6b4a`,
+NBA:`ATL|Atlanta|Hawks|#e03a3e;BOS|Boston|Celtics|#007a33;BKN|Brooklyn|Nets|#6b6f73;CHA|Charlotte|Hornets|#1d1160;CHI|Chicago|Bulls|#ce1141;CLE|Cleveland|Cavaliers|#860038;DAL|Dallas|Mavericks|#00538c;DEN|Denver|Nuggets|#0e2240;DET|Detroit|Pistons|#1d42ba;GSW|Golden State|Warriors|#1d428a;HOU|Houston|Rockets|#ce1141;IND|Indiana|Pacers|#fdbb30;LAC|LA|Clippers|#c8102e;LAL|Los Angeles|Lakers|#552583;MEM|Memphis|Grizzlies|#5d76a9;MIA|Miami|Heat|#98002e;MIL|Milwaukee|Bucks|#00471b;MIN|Minnesota|Timberwolves|#236192;NOP|New Orleans|Pelicans|#0c2340;NYK|New York|Knicks|#f58426;OKC|Oklahoma City|Thunder|#007ac1;ORL|Orlando|Magic|#0077c0;PHI|Philadelphia|76ers|#006bb6;PHX|Phoenix|Suns|#e56020;POR|Portland|Trail Blazers|#e03a3e;SAC|Sacramento|Kings|#5a2d81;SAS|San Antonio|Spurs|#c4ced4;TOR|Toronto|Raptors|#ce1141;UTA|Utah|Jazz|#3e2680;WAS|Washington|Wizards|#002b5c`,
+MLB:`ARI|Arizona|Diamondbacks|#a71930;ATH|Athletics|Athletics|#003831;ATL|Atlanta|Braves|#ce1141;BAL|Baltimore|Orioles|#df4601;BOS|Boston|Red Sox|#bd3039;CHC|Chicago|Cubs|#0e3386;CWS|Chicago|White Sox|#c4ced4;CIN|Cincinnati|Reds|#c6011f;CLE|Cleveland|Guardians|#00385d;COL|Colorado|Rockies|#333366;DET|Detroit|Tigers|#0c2340;HOU|Houston|Astros|#eb6e1f;KC|Kansas City|Royals|#004687;LAA|Los Angeles|Angels|#ba0021;LAD|Los Angeles|Dodgers|#005a9c;MIA|Miami|Marlins|#00a3e0;MIL|Milwaukee|Brewers|#ffc52f;MIN|Minnesota|Twins|#002b5c;NYM|New York|Mets|#ff5910;NYY|New York|Yankees|#0c2340;PHI|Philadelphia|Phillies|#e81828;PIT|Pittsburgh|Pirates|#fdb827;SD|San Diego|Padres|#ffc425;SF|San Francisco|Giants|#fd5a1e;SEA|Seattle|Mariners|#005c5c;STL|St. Louis|Cardinals|#c41e3a;TB|Tampa Bay|Rays|#8fbce6;TEX|Texas|Rangers|#003278;TOR|Toronto|Blue Jays|#134a8e;WSH|Washington|Nationals|#ab0003`};
+const team={};
+for(const l in T)T[l]=T[l].split(';').map(s=>{const[a,city,name,c]=s.split('|');return team[l+a]={id:l+a,l,city,name,c,full:city===name?name:city+' '+name}});
+// games: UTC start, away@home, note
+const G=[];
+const add=(l,s)=>s.trim().split('\n').forEach(r=>{const[d,m,n]=r.trim().split('|');m.split(',').forEach(x=>{const[a,h]=x.split('@');G.push({id:l+d+x,l,t:Date.parse('2026-12-'+d+':00Z'),a:team[l+a],h:team[l+h],n:n||''})})});
+add('NFL',`25T01:15|HOU@PHI|Thursday Night Football
+25T18:00|GB@CHI|Christmas Day
+25T21:30|BUF@DEN|Christmas Day
+26T01:15|LA@SEA|Christmas Day
+26T21:30|CIN@IND
+27T01:00|WAS@MIN
+27T18:00|CAR@PIT,LAC@MIA,CLE@BAL,TB@ATL,NE@NYJ,ARI@NO
+27T21:05|TEN@LV
+27T21:25|SF@KC
+28T01:20|JAC@DAL|Sunday Night Football
+29T01:15|NYG@DET|Monday Night Football`);
+add('NHL',`26T23:00|TB@FLA
+27T00:00|NJ@BUF,TOR@MTL,PIT@CAR,WPG@MIN,NYI@BOS,DET@NSH
+27T01:00|CBJ@WSH
+27T03:00|VAN@CGY,VGK@SJ,UTA@LA
+27T20:00|PHI@CHI
+27T22:00|NYR@STL
+27T23:00|EDM@CBJ
+28T00:00|OTT@NYI,BOS@NJ,DAL@MTL
+28T01:00|COL@ANA`);
+add('NBA',`25T17:00|SAS@NYK|Christmas Day
+25T19:30|MIA@BOS|Christmas Day
+25T22:00|PHI@LAL|Christmas Day
+26T01:00|OKC@MIN|Christmas Day
+26T03:30|DEN@GSW|Christmas Day
+26T18:00|POR@WAS
+26T20:30|CHA@ATL
+26T22:00|IND@UTA
+26T23:00|NOP@BKN
+27T00:00|TOR@ORL
+27T01:00|PHX@DAL,DET@CHI
+27T03:30|MEM@LAC
+27T20:30|OKC@HOU
+27T23:00|UTA@SAC,WAS@CLE,MIL@ORL,BKN@NYK,CHA@MIA
+28T00:00|ATL@SAS,POR@DET
+28T01:00|IND@DEN
+28T01:30|MIN@GSW
+28T02:00|MEM@LAL,PHI@LAC`);
+// PWHL rest of season, Eastern times; * venue not announced, ? time not announced
+`12-26|14 OTT@MTL,19 TOR@HAM,19 BOS@LV
+12-27|16 NY@SJ,19 MIN@SEA
+12-28|19 TOR@DET
+12-29|19 HAM@MTL,22 NY@LV
+12-30|22 BOS@SJ
+12-31|17 NY@SEA,20 HAM@MIN
+01-02|12 OTT@BOS*,19 NY@VAN
+01-03|14 SJ@MIN,15 LV@HAM,18 MTL@TOR
+01-05|19 DET@HAM,21:30 OTT@VAN
+01-06|19 LV@MTL
+01-07|19 VAN@TOR
+01-08|22 OTT@SEA
+01-09|14 TOR@BOS,19 DET@MIN*
+01-10|14 HAM@NY,17 OTT@LV,20:30 MTL@SEA
+01-12|21 MTL@VAN
+01-13|19 NY@BOS,22 LV@SJ
+01-14|22 HAM@SEA
+01-16|12 MIN@NY,15 HAM@VAN,15 SEA@LV*,19 MTL@SJ
+01-17|13 BOS@OTT,15:30 DET@TOR*
+01-19|19 MIN@OTT,22 HAM@SJ
+01-20|19 MTL@DET
+01-21|22 HAM@LV
+01-22|22 TOR@SJ
+01-23|14 BOS@MTL*,19 DET@NY*,19 MIN@VAN*
+01-24|14 SEA@SJ*,16 TOR@LV
+01-26|19 BOS@HAM
+01-27|19 NY@OTT,22 SJ@LV
+01-28|19 SEA@HAM,21:30 TOR@VAN
+01-29|19 BOS@MIN
+01-30|14 TOR@HAM*,19 SJ@DET
+01-31|13 MTL@NY*
+02-02|18:30 BOS@TOR*,19 LV@MIN
+02-03|18:30 HAM@OTT*
+02-04|19 LV@NY,19 MIN@DET,22 VAN@SEA
+02-06|12:30 SJ@MIN*,14 MTL@OTT,19 DET@BOS
+02-07|15:30 SEA@NY*,18 LV@VAN*
+02-09|19 SJ@NY,19 OTT@TOR
+02-10|19 BOS@HAM,21:30 MIN@VAN
+02-11|22 SEA@LV
+02-12|19 BOS@MTL
+02-13|13 VAN@SJ*,15 DET@SEA
+02-15|14 TOR@NY,17 OTT@HAM*
+02-17|19 SEA@BOS,19 NY@MIN,19 TOR@MTL,22 OTT@SJ
+02-19|19 HAM@DET,22 VAN@LV
+02-20|15 MTL@BOS*,19 OTT@MIN,19 SEA@TOR
+02-21|19 DET@SJ
+02-23|19 NY@HAM,22 MTL@LV
+02-24|19 SEA@OTT,19 VAN@DET
+02-26|19 LV@DET
+02-27|14 MIN@TOR,19 VAN@BOS*
+02-28|13 MTL@HAM,14 SJ@DET*,19 OTT@NY,19 LV@SEA
+03-09|19 NY@MTL
+03-10|19 HAM@TOR,19 LV@DET*,21:30 SEA@VAN
+03-12|19 MIN@MTL,19 NY@OTT*
+03-13|15 DET@SEA*,15 SJ@VAN
+03-14|13 MIN@BOS,13 HAM@NY*
+03-16|19 VAN@MTL
+03-17|19 OTT@DET
+03-18|22 MIN@SJ
+03-19|19 LV@TOR
+03-20|15 DET@MIN
+03-21|13 SJ@BOS,14 MTL@NY,16:30 VAN@LV*
+03-23|19 SEA@MTL
+03-24|11 LV@OTT,19 VAN@HAM
+03-25|22 DET@SJ
+03-26|19 SEA@MIN,19 VAN@OTT
+03-27|14 TOR@MTL*,15 LV@BOS
+03-28|14 SEA@DET,14 MIN@HAM,17 VAN@NY
+03-31|22 TOR@SEA
+04-01|22 SJ@VAN
+04-03|14 HAM@OTT,15 TOR@MIN,19 DET@MTL*,19:30 BOS@NY*
+04-06|21 VAN@SEA
+04-07|19 MTL@TOR,22 SJ@LV
+04-08|19 BOS@DET
+04-09|19:30 OTT@MTL,21 MIN@SEA*,22 VAN@SJ
+04-10|15 HAM@BOS,19:30 NY@TOR*
+04-11|13 MIN@DET
+04-13|19 TOR@OTT,22 DET@LV
+04-14|19 NY@BOS
+04-16|? LV@MIN
+04-17|? TOR@BOS,? SJ@SEA,? DET@VAN
+04-18|? MTL@OTT,? NY@HAM`.split('\n').forEach(r=>{const[d,m]=r.split('|');m.split(',').forEach(x=>{const[h,v]=x.split(' '),[a,o]=v.replace('*','').split('@'),q=h==='?',[H,M]=q?[13,0]:h.split(':');
+  const y=d>'11'?2026:2027,t=Date.parse(`${y}-${d}T00:00Z`)+(+H+(y===2027&&d>='03-14'?4:5))*HR+(+M||0)*6e4;
+  G.push({id:'PWHL'+d+v,l:'PWHL',t,a:team['PWHL'+a],h:team['PWHL'+o],n:v.endsWith('*')?'Venue TBD':'',tbd:q})})});
+// rest of season: MMDD, then Eastern time followed by its games; #note
+const season=(l,s)=>s.split('\n').forEach(r=>{const[d,...k]=r.split(' '),y=d>'11'?2026:2027,z=y===2027&&d>='0314'?4:5;let t;k.forEach(x=>{if(!x.includes('@')){const c=x.length>2?x.slice(-2):'0';t=Date.UTC(y,d.slice(0,2)-1,+d.slice(2),+x.slice(0,2)+z,+c);return}
+  const[v,n]=x.split('#'),[a,h]=v.split('@');G.push({id:l+d+v,l,t,a:team[l+a],h:team[l+h],n:(n||'').replace('_',' ')})})});
+season('NHL',`1228 14 VGK@MIN 19 DET@BUF TB@CAR NSH@FLA SJ@WPG EDM@WSH 2130 LA@VAN
+1229 19 CBJ@MTL DET@NYR DAL@OTT CAR@PIT NSH@TB 20 SJ@CGY VGK@CHI 21 STL@COL NJ@UTA 2140 PHI@SEA 22 TOR@ANA
+1230 16 WSH@NYI 19 BUF@FLA 1930 EDM@BOS 2130 SEA@VAN 22 TOR@LA
+1231 14 WSH@CBJ CAR@DET PIT@OTT MTL@TB 15 STL@VGK 18 COL@UTA#Winter_Classic 20 WPG@CGY 21 NYR@DAL
+0101 14 FLA@NSH 15 BOS@CHI 16 NJ@ANA PHI@SJ 18 MIN@PIT
+0102 13 MTL@FLA 1530 EDM@DET 19 NSH@CAR BOS@CBJ STL@MIN TOR@SJ BUF@TB CGY@WPG OTT@WSH 20 CHI@DAL 21 NJ@LA 22 NYI@SEA VAN@UTA COL@VGK
+0103 15 EDM@PIT 18 CBJ@NYR 19 CGY@STL 20 PHI@ANA VAN@SEA
+0104 1930 WPG@BUF CHI@MTL TOR@WSH 20 DET@DAL 21 VGK@COL 22 PHI@LA NJ@SJ
+0105 19 STL@CAR NYR@CBJ 1930 BUF@BOS EDM@NSH 20 FLA@CGY 21 OTT@UTA NYI@VAN 2140 TB@SEA 22 MIN@ANA
+0106 1930 BOS@MTL 2130 OTT@COL 22 WSH@LA DAL@SJ
+0107 19 PIT@CAR UTA@DET CBJ@NJ CHI@NYR TOR@PHI NSH@WPG 20 NYI@CGY FLA@EDM 21 TB@VAN 2130 MIN@VGK
+0108 19 BUF@CBJ 20 OTT@STL 21 SEA@COL 22 DAL@ANA WSH@SJ
+0109 12 CHI@NJ 1530 TB@CGY NYI@EDM 19 CAR@BUF BOS@DET PIT@MTL PHI@TOR UTA@WPG 20 NSH@MIN 21 DAL@LA 22 NYR@SJ FLA@VAN SEA@VGK
+0110 1530 WSH@ANA 1930 CHI@PHI 20 NSH@COL
+0111 1930 WPG@TOR 2030 TB@EDM 22 NYR@LA
+0112 19 CAR@BOS NJ@BUF COL@PIT VGK@WSH 20 CBJ@CGY UTA@CHI OTT@DAL PHI@NSH 2140 FLA@SEA 22 NYR@ANA
+0113 19 NJ@MTL 1930 PIT@NYI 21 SJ@EDM DET@UTA 22 STL@LA
+0114 19 DAL@BOS WPG@OTT VGK@TB CHI@TOR CAR@WSH 1930 COL@BUF 20 SJ@CGY MTL@NSH 21 SEA@VAN 2130 FLA@MIN 22 STL@ANA
+0115 19 PHI@CAR DAL@NYI 20 CBJ@EDM 21 LA@UTA
+0116 12 BOS@NYR 1530 OTT@TB 18 VGK@FLA 19 NSH@BUF DET@CHI NYI@NJ MTL@PHI MIN@STL PIT@TOR ANA@WPG COL@WSH 22 LA@CGY SJ@SEA CBJ@VAN
+0117 17 MIN@DET 18 VGK@CAR DAL@NYR 19 WPG@EDM
+0118 1330 TB@BOS 14 MTL@BUF 15 VAN@COL NSH@NYI 16 WSH@PIT CBJ@SEA UTA@SJ 1930 OTT@FLA STL@TOR 2030 CGY@CHI
+0119 19 ANA@DET DAL@NJ PHI@NYR MTL@WSH 1930 MIN@WPG 22 SEA@LA
+0120 14 VAN@NSH 19 BUF@NYI 1930 DAL@CHI TOR@OTT 21 BOS@COL 22 EDM@VGK
+0121 19 SEA@BUF CGY@CBJ CAR@FLA STL@MTL TB@NJ NSH@PHI ANA@PIT NYR@WPG 21 DET@MIN 22 EDM@LA
+0122 19 NYI@WSH 20 VAN@CHI COL@DAL 22 BOS@VGK
+0123 1230 TB@DET 1530 CBJ@OTT 17 LA@NSH 19 ANA@CAR CGY@MTL VAN@PIT TOR@STL 1930 SEA@NYI NJ@PHI 20 NYR@MIN 21 BOS@UTA 22 EDM@SJ
+0124 15 BUF@WPG 17 ANA@CBJ DAL@COL 18 LA@FLA 19 VGK@CHI WSH@NJ
+0125 19 PIT@DET SEA@NYR 1930 CAR@OTT 21 MIN@UTA
+0126 19 CBJ@BOS CAR@MTL SEA@NJ FLA@PHI NYI@PIT LA@TB CGY@TOR 20 ANA@DAL VAN@MIN VGK@NSH CHI@STL 21 EDM@COL
+0127 1930 TOR@DET FLA@NYR 21 BUF@UTA
+0128 1830 NYI@CAR 19 WPG@CBJ BOS@OTT 1930 LA@PHI 20 MTL@CGY VAN@DAL SEA@MIN COL@STL 21 NJ@EDM 22 CHI@ANA NSH@SJ BUF@VGK
+0129 19 FLA@DET NYR@PIT 21 WSH@UTA
+0130 13 WPG@PHI 1530 NJ@CGY VAN@STL 16 CHI@SJ 17 BUF@COL 19 TOR@BOS LA@CAR DET@CBJ MTL@EDM NYR@OTT NYI@TB 21 DAL@MIN 22 NSH@ANA WSH@VGK
+0131 12 PHI@PIT 16 NJ@SEA 20 NSH@UTA
+0201 14 NYI@FLA 1930 VGK@CGY 2030 MTL@VAN
+0202 18 WPG@WSH 19 TB@PIT 21 NSH@UTA
+0203 19 NYI@BUF WSH@FLA 1930 WPG@NYR TB@PHI 21 UTA@CGY VGK@EDM NJ@VAN 2140 MTL@SEA
+0208 1930 CBJ@TOR 20 LA@DAL
+0209 19 CBJ@OTT 1930 COL@CAR 20 LA@STL 22 DET@ANA
+0210 1930 BOS@TOR 22 CHI@SJ
+0211 19 OTT@CBJ 1930 MIN@CAR 22 CHI@ANA DET@LA
+0212 19 COL@FLA NYI@NYR DAL@TB 20 STL@EDM 21 CGY@UTA
+0213 13 WSH@MTL ANA@NSH 16 DET@SJ 18 DAL@FLA CHI@LA 19 CBJ@BOS BUF@CAR PIT@EDM MIN@NYI TOR@OTT COL@TB 1930 NJ@PHI 22 STL@SEA WPG@VAN CGY@VGK
+0214 13 NYR@MTL UTA@WSH
+0215 14 ANA@BOS 15 CBJ@COL UTA@NYI 16 PIT@SEA 18 BUF@NYR 1930 OTT@MIN WPG@SJ 20 PHI@STL 22 CGY@LA DET@VGK
+0216 19 CAR@TOR ANA@WSH 1930 FLA@TB 20 MIN@DAL NJ@NSH 21 PIT@VAN
+0217 1930 STL@CHI LA@WPG 21 BOS@CGY COL@EDM CBJ@UTA 2140 OTT@SEA
+0218 19 CAR@BUF MTL@DET NJ@FLA NYR@NYI ANA@TB 20 LA@MIN TOR@NSH 21 PHI@DAL OTT@VAN 22 CBJ@VGK
+0219 19 DET@CAR STL@WPG SJ@WSH 20 PIT@CGY BOS@EDM 21 SEA@UTA
+0220 1230 NYR@PHI 1330 BUF@NJ 15 MIN@CHI 17 NSH@CBJ ANA@FLA 19 NYI@MTL TOR@TB 20 VGK@DAL#Stadium_Series 22 COL@VAN 2230 SEA@LA
+0221 13 NYR@CAR 1530 BUF@DET 17 PIT@WPG 18 NJ@CHI SJ@FLA UTA@STL NSH@WSH 19 OTT@CGY 20 BOS@VAN
+0222 14 MTL@PHI 19 NYI@CBJ 1930 OTT@EDM 21 VGK@COL 2140 BOS@SEA
+0223 19 SJ@TB DET@TOR NYR@WSH 1930 CAR@NJ 20 NYI@CHI VAN@DAL PIT@MIN WPG@NSH
+0224 19 BUF@PHI 20 CGY@UTA 2130 FLA@VGK 22 SEA@ANA MTL@LA
+0225 19 SJ@CAR DET@OTT TOR@PIT 20 WSH@BOS TB@DAL EDM@NSH VAN@STL 21 WPG@COL
+0226 19 NJ@CBJ PHI@NYI WSH@NYR 1930 OTT@BUF 20 LA@CHI 21 FLA@UTA ANA@VGK
+0227 1230 DET@BOS 15 EDM@DAL 16 MIN@STL 19 MTL@ANA TOR@BUF TB@CAR NYI@CBJ FLA@COL SJ@PHI WPG@SEA 20 LA@NSH 22 CGY@VAN
+0228 13 NYR@PIT 1530 NJ@MIN 1830 COL@CHI 19 UTA@TB 21 DAL@STL
+0301 19 CAR@CBJ WSH@NYI DET@TOR SEA@WPG 2030 EDM@CHI 22 ANA@LA MTL@SJ
+0302 19 PIT@BUF UTA@FLA OTT@NJ VGK@PHI 20 COL@NSH
+0303 1830 SEA@TOR 19 BOS@NYR CAR@WSH 20 MIN@DAL 2030 EDM@CGY 22 TB@LA CBJ@SJ CHI@VAN
+0304 18 NJ@DET 19 STL@BUF SEA@MTL VGK@NYI BOS@OTT 20 UTA@NSH 2030 PIT@FLA
+0305 19 TOR@CAR VGK@NJ DAL@PHI WSH@WPG 20 CHI@CGY 22 TB@ANA CBJ@LA COL@SJ
+0306 1230 PIT@BOS 15 NYR@BUF SEA@OTT 19 DAL@DET TOR@FLA VAN@MTL 20 MIN@NSH 22 CHI@EDM TB@SJ
+0307 13 UTA@CAR PIT@NYI 14 CGY@WPG 15 BUF@OTT 1530 STL@PHI 16 COL@LA 19 VGK@NYR 20 CBJ@ANA 2130 WSH@MIN
+0308 19 SEA@BOS 1930 DAL@TOR 20 TB@CHI
+0309 19 VAN@BUF NJ@FLA MTL@NYI OTT@PIT DET@WPG CGY@WSH 20 LA@EDM CAR@MIN NSH@STL 21 PHI@COL NYR@UTA 2230 SJ@VGK
+0310 1930 BOS@MTL 20 WSH@CHI ANA@DAL
+0311 19 VAN@CBJ MIN@OTT NJ@TB TOR@WPG 1930 BOS@PIT 20 NSH@EDM SJ@STL 21 NYR@COL 2130 LA@SEA 22 PHI@VGK
+0312 19 CGY@CAR BUF@DET NYI@FLA
+0313 15 WSH@PIT 1530 NSH@WPG 17 PHI@UTA 18 CHI@COL 1830 ANA@STL 19 CGY@BOS NJ@CAR SJ@CBJ MTL@OTT NYI@TB VAN@TOR 21 DAL@LA 22 EDM@SEA NYR@VGK
+0314 14 DET@PIT 1630 ANA@CHI 17 VAN@OTT 19 BUF@MIN
+0315 15 TB@WSH 19 NYI@BOS SJ@BUF 1930 FLA@TOR 21 DAL@UTA 2130 NSH@CGY EDM@COL 2140 STL@SEA 22 WPG@VGK
+0316 19 PIT@CBJ FLA@MTL OTT@NYR DET@PHI 20 SJ@CHI 22 WPG@LA 2230 CAR@ANA
+0317 19 NYI@WSH 1930 TB@TOR 2030 MIN@COL 2130 DAL@CGY 22 NSH@VAN SEA@VGK
+0318 19 CBJ@DET TB@MTL PIT@NJ TOR@NYR FLA@OTT BOS@PHI 1930 WSH@BUF 20 SJ@WPG 21 STL@EDM 22 UTA@ANA CAR@LA
+0319 20 CGY@MIN 22 COL@SEA CHI@UTA
+0320 1230 MTL@DET 13 FLA@BUF 15 PHI@NYI 1530 DAL@EDM 17 BOS@NSH 19 TOR@NJ TB@OTT CBJ@WPG 20 PIT@NYR 22 STL@VAN 2230 VGK@ANA CAR@SJ
+0321 14 UTA@MIN 15 BUF@NYI 17 CHI@COL 20 STL@CGY WSH@NYR LA@SEA 21 EDM@VAN
+0322 19 CBJ@PIT 1930 TOR@MTL 22 SJ@ANA
+0323 19 BUF@BOS PHI@NJ FLA@TB DET@WSH 20 CAR@DAL CHI@MIN NYR@NSH STL@WPG 21 EDM@CGY 2130 UTA@COL 2140 VGK@SEA 22 LA@VAN
+0324 1930 WSH@DET OTT@MTL 22 ANA@SJ
+0325 1830 PHI@TB 19 OTT@BOS TOR@BUF DAL@CAR CHI@CBJ NYR@FLA NJ@PIT 20 NYI@STL COL@WPG 21 LA@CGY EDM@MIN 2140 ANA@SEA 22 VGK@VAN
+0326 19 BOS@WSH 20 NSH@CHI 21 SJ@UTA
+0327 14 SEA@MIN 1530 LA@EDM 16 ANA@VAN 18 PHI@FLA 19 STL@CBJ WPG@COL NJ@MTL CAR@PIT NYR@TB OTT@TOR 1930 DET@NYI 20 NSH@DAL 22 VGK@CGY
+0328 14 SEA@CHI 18 DET@MTL 19 WSH@TOR 2030 BUF@STL
+0329 19 CAR@NJ MIN@NYR 2130 VAN@LA 22 COL@SJ
+0330 19 MTL@BOS OTT@DET CBJ@FLA PIT@PHI TOR@TB CHI@WSH 1930 CAR@NYI 20 CGY@DAL BUF@NSH 2140 UTA@SEA 22 COL@ANA
+0331 1930 MIN@NJ 2030 SJ@EDM 22 WPG@LA 2230 VAN@VGK
+0401 19 BOS@BUF TOR@FLA NYR@MTL NYI@PIT CBJ@TB 1930 WSH@PHI 20 CHI@NSH CGY@STL 21 ANA@UTA
+0402 19 CAR@DET OTT@NYI 20 DAL@MIN 21 LA@COL 22 EDM@VGK
+0403 1230 FLA@NYR 15 TB@BOS 1530 CGY@NSH 17 NJ@CAR CBJ@WSH 18 CHI@DAL 19 WPG@SEA BUF@TOR 20 PHI@PIT 22 EDM@ANA VGK@UTA SJ@VAN 2230 STL@LA
+0404 14 COL@MIN 15 DET@OTT 1630 FLA@NJ 19 PIT@WSH 1930 MTL@NYI 2130 STL@SJ
+0405 14 PHI@CAR 19 TB@BUF BOS@TOR 20 SEA@DAL 2130 CGY@EDM WPG@UTA
+0406 19 PIT@NYR 1915 MTL@FLA 1930 TB@NJ DET@NYI 1945 WSH@CBJ 20 CHI@MIN SEA@NSH 22 COL@VAN 2215 LA@ANA 2230 STL@VGK
+0407 19 OTT@CAR 1930 BOS@BUF 20 EDM@WPG 21 DAL@UTA
+0408 19 NYI@NJ WSH@OTT MTL@TB 1930 PHI@CBJ 20 NSH@CHI SEA@STL 21 COL@CGY 22 VGK@LA MIN@SJ
+0409 19 PIT@DET BOS@FLA VAN@WPG 20 UTA@DAL
+0410 1230 WSH@PHI 15 MIN@COL 16 ANA@SJ 17 CBJ@NYI 18 DET@BUF SEA@CHI CAR@FLA PIT@NJ 19 DAL@NSH TOR@NYR MTL@OTT UTA@STL 20 BOS@TB 22 VAN@CGY WPG@EDM 2230 LA@VGK`);
+season('NBA',`1228 1930 NOP@TOR 20 CLE@BOS 21 GSW@PHX 2230 MIN@DEN
+1229 19 CHI@ATL ORL@CHA LAC@IND 20 MIA@DAL SAS@MEM MIL@OKC 22 BKN@POR PHI@SAC 2230 HOU@LAL
+1230 19 NOP@DET 1930 WAS@TOR 20 BOS@CHI 21 PHI@PHX NYK@UTA 22 HOU@GSW
+1231 13 SAS@CHA 15 MIL@ATL LAC@CLE ORL@IND 16 DEN@MIN 18 BKN@SAC 20 LAL@NOP MIA@OKC 21 NYK@PHX
+0101 17 SAS@WAS 1930 ORL@DET LAC@TOR 20 PHI@MIL 2030 DAL@HOU 2130 BOS@UTA
+0102 13 CLE@CHA 17 NYK@DEN 19 MIN@IND MIA@NOP 1930 DAL@ATL 20 LAL@CHI UTA@OKC 2030 BKN@GSW 21 SAC@PHX 22 BOS@POR
+0103 17 DET@DEN 1730 CHA@MIL 18 MEM@ORL 19 CLE@HOU SAS@MIN LAL@TOR LAC@WAS 20 SAC@OKC
+0104 19 CHI@IND ATL@PHI 20 DAL@NOP 21 BOS@PHX BKN@UTA 22 NYK@POR
+0105 19 ATL@CHA TOR@CLE LAC@ORL LAL@WAS 1930 MEM@MIA 20 MIL@CHI MIN@HOU 22 PHX@DEN DET@SAC
+0106 1930 UTA@BKN OKC@PHI 20 POR@NOP IND@SAS 22 NYK@GSW
+0107 19 IND@ATL DEN@CHA CLE@ORL OKC@WAS 1930 MIA@BKN MIN@TOR 20 POR@DAL LAC@MIL 2030 MEM@HOU 22 DET@GSW BOS@LAL CHI@SAC
+0108 19 MIA@PHI MIN@WAS 1930 UTA@TOR 20 ORL@NOP MEM@SAS 2130 PHX@DAL 22 DET@LAL NYK@SAC
+0109 17 DEN@CLE 18 HOU@BKN 19 MIL@IND 2030 CHI@GSW 22 CHA@POR 2230 BOS@LAC
+0110 15 SAS@ATL 18 UTA@DET DAL@MEM NOP@MIA OKC@ORL PHI@TOR 19 CHI@PHX 21 CHA@SAC
+0111 19 BKN@IND DEN@NYK ATL@WAS 1930 HOU@BOS 2130 CLE@MIN 2230 LAL@LAC
+0112 1930 BKN@MIA DET@TOR 20 DAL@MEM DEN@MIL WAS@PHI 21 CHI@UTA 22 SAC@GSW 23 ORL@POR
+0113 19 CLE@ATL NYK@BOS MIL@IND 1930 PHX@TOR 2130 HOU@OKC 22 CHA@GSW LAL@POR
+0114 14 NOP@SAS#Paris 19 DAL@DET BKN@PHI 1930 MIA@NYK 20 MIN@CHI 21 MEM@DEN CHA@UTA 22 ORL@LAL LAC@SAC
+0115 19 GSW@ATL PHX@IND 1930 MIA@TOR 20 CLE@MIL UTA@OKC 2030 WAS@HOU 22 SAC@POR 2230 ORL@LAC
+0116 1230 MIN@PHI 19 BKN@BOS 1930 DAL@NYK 20 CLE@MEM 2030 DET@HOU 21 CHA@DEN
+0117 1030 SAS@NOP#Manchester 13 IND@WAS 1530 TOR@CHI POR@OKC 17 SAC@UTA 18 GSW@MIA 20 ORL@DEN 21 MIL@LAL
+0118 12 DET@CLE 1430 PHI@ATL 15 BOS@WAS 17 MIN@NYK 1930 HOU@MEM 20 OKC@DAL 2230 PHX@LAC
+0119 19 GSW@ORL IND@PHI CHI@TOR 1930 POR@MIA 20 CHA@DAL 22 UTA@DEN LAL@SAC
+0120 19 POR@ATL CHI@BKN 1930 IND@BOS TOR@NYK 20 HOU@MIN OKC@NOP 21 MEM@PHX LAC@UTA 2130 MIA@SAS 22 MIL@SAC
+0121 1930 PHI@BOS CLE@BKN 21 WAS@DEN 22 LAL@GSW
+0122 19 NYK@ATL HOU@CHA POR@ORL 1930 IND@DET 20 DAL@NOP MEM@OKC 21 UTA@PHX 2130 MIN@SAS 22 MIL@GSW SAC@LAL 2230 WAS@LAC
+0123 17 PHI@CHI 18 TOR@BKN 19 CHA@BOS 20 CLE@DAL ATL@MIA 21 MIL@DEN
+0124 1530 POR@SAS 16 WAS@LAL UTA@PHX 18 MIN@DET HOU@ORL 19 LAC@NYK 2030 OKC@GSW
+0125 19 TOR@BOS ORL@CHA LAC@PHI 1930 MIA@BKN 20 DAL@CHI MIN@MEM CLE@NOP 2130 SAC@DEN
+0126 19 ATL@DET CHI@IND 1930 PHX@NYK 20 HOU@SAS 21 MIL@UTA 22 WAS@POR 23 OKC@LAL
+0127 19 DET@CLE SAC@PHI 1930 LAC@BOS PHX@BKN DAL@TOR 20 CHA@SAS 2030 NOP@HOU 2130 DEN@MIN 22 GSW@POR
+0128 19 LAL@IND ATL@NYK CHI@ORL SAC@WAS 20 PHI@NOP MEM@OKC 21 GSW@UTA 2130 MIA@MIL
+0129 19 CLE@TOR 1930 PHX@BOS LAC@BKN 20 DET@DAL 2030 ORL@HOU 2130 CHA@MIN
+0130 1230 PHI@MIA 15 DEN@OKC 1730 SAS@GSW 19 WAS@IND 1930 NOP@CLE 20 ATL@MIL 2030 LAL@NYK 2130 MEM@UTA
+0131 15 SAC@DET 18 PHX@MIN CHI@OKC BKN@ORL BOS@TOR 19 LAL@CHA 20 POR@DEN 2030 HOU@DAL
+0201 19 WAS@ATL NOP@PHI 1930 NYK@BKN MIA@IND 20 MEM@MIL 21 CLE@UTA 22 SAS@GSW
+0202 19 CHI@DET NOP@ORL 1930 CHA@MIA 20 LAL@BOS TOR@DAL 21 OKC@DEN 2230 SAS@LAC 23 MIN@POR
+0203 19 NYK@DET ATL@IND 20 PHI@MEM 21 CLE@PHX 2130 UTA@HOU 2230 GSW@LAC
+0204 19 NOP@WAS 1930 LAL@BKN BOS@CHA MIL@MIA TOR@NYK 20 OKC@CHI ORL@SAS 22 DAL@DEN CLE@POR MIN@SAC
+0205 19 BOS@ATL GSW@CHA DET@PHI 21 LAC@DEN HOU@PHX 2130 IND@OKC
+0206 15 UTA@DAL MIA@MIN 1730 POR@MEM 18 WAS@BKN 1930 ORL@CLE MIL@TOR 20 NOP@CHI 2030 LAL@SAS 22 PHX@SAC
+0207 15 DEN@ATL GSW@DET 1530 UTA@MIN 1630 LAC@DAL 18 CHA@TOR 19 BOS@PHI 2130 NYK@OKC 2230 HOU@SAC
+0208 19 MIA@ATL NOP@IND BKN@PHI CHI@WAS 20 POR@MEM ORL@MIL 2130 LAL@PHX
+0209 19 TOR@CLE 1930 DEN@BOS MIN@BKN CHA@NYK 20 GSW@CHI SAS@DAL SAC@MIL POR@OKC 22 HOU@UTA 2230 DET@LAC
+0210 19 NOP@ATL CLE@IND MIA@WAS 1930 GSW@BOS 20 ORL@MEM 21 DET@PHX 22 LAC@LAL
+0211 19 MIL@CHA UTA@IND NYK@PHI 20 POR@DAL 2030 SAC@HOU 21 CHI@DEN 2130 SAS@OKC
+0212 19 PHX@ATL MIA@ORL BKN@WAS 1930 CLE@TOR 20 MIN@BOS LAC@MEM HOU@NOP 2230 DEN@LAL
+0213 14 SAC@IND 15 DAL@CHA 1530 DET@POR 1730 PHI@OKC 19 SAS@ORL MIL@WAS 2030 GSW@NYK
+0214 13 SAC@ATL TOR@BOS PHX@CLE BKN@MIA 14 DEN@HOU LAC@NOP 1530 CHI@POR
+0215 12 MIN@CHA 1430 PHI@DAL 17 SAS@MIA 19 PHX@WAS 1930 IND@GSW 20 NYK@MEM ORL@OKC 21 DET@UTA
+0216 19 MIL@CLE 20 TOR@ATL 22 CHI@LAL NOP@POR 23 HOU@LAC
+0217 19 TOR@CHA MIL@CLE NYK@DET DAL@ORL PHX@PHI MIA@WAS 1930 ATL@BKN 20 SAS@MEM 21 UTA@DEN 2130 BOS@OKC 22 NOP@GSW IND@SAC 2230 CHI@LAC
+0218 1930 SAS@MIN 20 BOS@MEM 22 HOU@LAL IND@POR
+0225 19 SAC@CLE MIA@DET CHA@ORL 1930 PHI@BKN OKC@NYK 20 ATL@CHI WAS@MIL PHX@NOP 22 DAL@GSW 2230 UTA@LAC
+0226 1930 CLE@BOS ATL@TOR 20 IND@MIN MEM@SAS 2030 CHA@HOU 22 LAL@DEN DAL@POR
+0227 15 WAS@UTA 1730 OKC@DET 20 BKN@CHI SAC@MEM 2030 PHI@NYK 21 NOP@PHX
+0228 13 DEN@SAS 1530 LAL@DAL 16 TOR@IND 1630 ATL@ORL 19 SAC@CHA BOS@MIN 1930 MIL@NYK 2130 MIA@HOU 2230 POR@LAC
+0301 19 PHI@CLE CHI@DET 20 UTA@NOP 2030 GSW@HOU 21 BKN@DEN 2130 WAS@PHX
+0302 19 BOS@IND LAL@ORL 1930 TOR@MIA MEM@NYK 20 GSW@DAL DET@MIL MIN@OKC 22 WAS@SAC 23 LAC@POR
+0303 19 CHI@ATL CHA@PHI 1930 TOR@MIA 20 UTA@MIL 2030 NOP@HOU 21 BKN@PHX 22 SAS@DEN
+0304 19 POR@CLE IND@ORL LAL@PHI 1930 MEM@ATL 2130 NYK@DAL 22 WAS@GSW OKC@SAC 2230 BKN@LAC
+0305 19 BOS@DET UTA@ORL 1930 POR@TOR 20 MIL@NOP 21 MIN@PHX 2130 SAS@HOU
+0306 15 IND@MIA 17 CHA@CHI 1730 ATL@CLE 19 UTA@WAS 20 NOP@MEM 2030 OKC@LAL 22 LAC@SAC
+0307 13 PHI@BOS 1530 MIN@DEN 17 POR@CHI 1930 NYK@SAS 22 HOU@GSW 2230 BKN@LAL
+0308 19 CHA@IND UTA@PHI 1930 PHX@MIA 20 ATL@MEM NOP@MIN 2130 DAL@OKC 22 DEN@SAC 2230 HOU@LAC
+0309 19 PHX@ORL 1930 MIL@BKN 20 BOS@CHI MEM@DAL CLE@DET WAS@SAS 23 POR@GSW
+0310 19 NOP@CHA ORL@MIA 1930 OKC@TOR 21 HOU@UTA 2130 ATL@MIN 22 DEN@POR GSW@SAC 2230 NYK@LAC
+0311 19 IND@CHA MIL@DET 1930 MEM@BOS PHI@SAS 20 BKN@ATL PHX@CHI WAS@DAL 22 NYK@LAL 2230 CLE@LAC
+0312 1930 OKC@BOS 20 MIA@MIL TOR@NOP 2130 SAC@UTA 22 GSW@DEN CLE@LAL
+0313 15 ORL@ATL BKN@DET 1730 IND@HOU 18 PHX@CHA 20 MEM@CHI NOP@DAL 2030 PHI@MIN 2230 LAC@POR
+0314 12 BOS@NYK 1430 SAS@OKC 17 DET@TOR 18 CLE@SAC 1930 MIA@DEN 20 WAS@MIN 22 GSW@LAL
+0315 19 TOR@PHI 1930 IND@BKN 20 ORL@CHI PHX@MEM 2130 ATL@DAL
+0316 19 NYK@WAS 1930 SAC@BOS 20 DET@IND ORL@MIL MIN@NOP CHA@OKC 2030 SAS@HOU 22 CLE@GSW LAL@POR 23 DEN@LAC
+0317 19 CHI@PHI 1930 SAC@NYK DAL@OKC 2030 BKN@HOU 21 ATL@UTA 22 MEM@GSW PHX@LAL MIA@POR
+0318 19 TOR@IND PHI@WAS 1930 ORL@BOS 20 DET@MIL CHA@NOP BKN@SAS 21 CLE@DEN MIN@UTA 2230 MEM@LAC
+0319 1930 SAC@TOR 20 HOU@NOP DAL@SAS 22 POR@GSW ATL@LAL 2230 MIA@PHX
+0320 13 WAS@NYK 19 DEN@ORL 1930 CHI@CLE 20 CHA@DET OKC@MEM IND@MIL 2230 ATL@LAC
+0321 15 NOP@BOS SAC@BKN 17 POR@PHX TOR@UTA 18 DEN@MIA 1930 SAS@PHI 22 DAL@LAL
+0322 19 HOU@CLE IND@ORL 20 SAC@CHI CHA@MEM WAS@MIL 2130 DET@MIN 22 ATL@GSW 2230 DAL@LAC
+0323 1930 BOS@BKN NOP@NYK 20 LAL@MIA 21 PHI@UTA 22 TOR@POR 23 OKC@PHX
+0324 19 DET@CHA MEM@IND DEN@WAS 1930 SAS@BOS HOU@NYK 20 ORL@CHI DAL@MIN 22 PHI@GSW OKC@PHX ATL@SAC 2230 MIL@LAC
+0325 19 LAL@CLE HOU@DET SAS@IND 1930 DEN@BKN UTA@MIA 20 CHI@MEM 22 TOR@GSW
+0326 19 NYK@CHA 20 NOP@DAL ORL@MIN LAC@OKC 22 MIL@PHX PHI@POR
+0327 15 SAS@DET 19 UTA@ATL GSW@WAS 20 LAC@CHI BOS@MIA 22 MIL@POR TOR@SAC
+0328 1230 NYK@ORL 15 MEM@BKN LAL@HOU 18 UTA@CHA DAL@WAS 19 BOS@NOP 1930 OKC@MIN 21 TOR@PHX 22 PHI@DEN
+0329 19 MIN@ATL MIA@CLE LAC@DET 1930 GSW@BKN 20 IND@CHI DAL@MIL 2130 PHX@SAS 22 DEN@SAC
+0330 19 MIA@CHA 20 BOS@IND LAL@MEM NYK@ORL 21 OKC@UTA 23 HOU@POR
+0331 19 LAC@ATL TOR@DET GSW@PHI CHI@WAS 1930 CLE@BKN 20 NOP@MIL SAC@MIN PHX@SAS 2130 DEN@DAL 22 HOU@POR
+0401 19 ORL@IND BOS@CLE 1930 CHA@NYK 2130 LAL@OKC
+0402 19 PHI@WAS 1930 MIA@BOS NYK@BKN GSW@MIN 20 DET@CHI SAC@DAL CHA@MIL 2030 ATL@TOR MEM@HOU 22 DEN@PHX UTA@POR 2230 SAS@LAC
+0403 17 NOP@OKC 19 WAS@ORL
+0404 13 ATL@PHI 14 BKN@MIL 15 CHA@CLE MIN@DAL MIA@DET 1530 IND@TOR 16 CHI@HOU 1630 PHX@LAC 17 MEM@DEN POR@UTA 18 GSW@SAC 1930 BOS@NYK 22 SAS@LAL
+0405 19 BKN@CLE MIA@ORL 20 WAS@NOP
+0406 19 IND@CHA 1930 PHI@TOR 20 NYK@ATL SAC@SAS CHI@MIL DET@MEM 21 OKC@UTA NOP@DEN 22 DAL@LAL 2230 MIN@LAC 23 PHX@GSW
+0407 19 IND@DET BOS@ORL 1930 CLE@SAS BKN@TOR 20 CHA@CHI WAS@MEM 2030 SAC@HOU 22 MIN@LAL DAL@POR
+0408 19 PHI@MIA 20 NYK@MIL 21 NOP@UTA LAC@DEN 2130 GSW@OKC
+0409 19 BOS@ATL BKN@CHA CLE@IND DET@NYK TOR@ORL 20 MIL@CHI WAS@MIA GSW@OKC 2030 POR@HOU 2130 LAC@UTA DEN@SAS 22 MIN@LAL MEM@PHX DAL@SAC
+0411 18 DET@WAS CHA@PHI IND@NYK CHI@NOP ORL@MIA ATL@CLE TOR@BKN MIL@BOS 2030 UTA@GSW SAC@LAC PHX@LAL OKC@DEN HOU@MIN MEM@DAL POR@SAS`);
+'ATL@CAR CHI@MIN CLE@CIN DAL@WAS DET@GB JAC@IND LAC@DEN LV@KC MIA@NE NYJ@BUF PHI@NYG PIT@BAL SEA@LA SF@ARI TB@NO TEN@HOU'.split(' ').forEach(v=>{const[a,h]=v.split('@');G.push({id:'NFL0110'+v,l:'NFL',t:Date.UTC(2027,0,10,18),a:team['NFL'+a],h:team['NFL'+h],n:'',tbd:1})});
+G.sort((x,y)=>x.t-y.t);
+const E=[['NHL','2026-12-31','','Winter Classic','Avalanche at Mammoth, 6 PM Eastern'],['NFL','2027-01-09','2027-01-10','Week 18','Final regular-season games'],['NFL','2027-01-16','2027-01-18','Wild Card Weekend','Playoffs begin'],['NFL','2027-01-23','2027-01-24','Divisional Round','Four games over two days'],['NFL','2027-01-31','','Conference Championships','AFC and NFC title games'],['NHL','2027-02-05','','All-Star Skills','Hosted by the Islanders'],['NHL','2027-02-06','','All-Star Game','First since 2024'],['NFL','2027-02-14','','Super Bowl LXI','SoFi Stadium, 6:30 PM Eastern'],['MLB','2027-02-19','','Spring training opens','All 30 teams scheduled'],['NHL','2027-02-20','','Stadium Series','Golden Knights at Stars, 8 PM Eastern'],['MLB','2027-03-24','','Opening Night','One game, on Netflix'],['MLB','2027-03-25','','Opening Day','14 games scheduled'],['NHL','2027-04-10','','Regular season ends','All 32 teams play'],['MLB','2027-07-12','','Home Run Derby','Wrigley Field'],['MLB','2027-07-13','','All-Star Game','Wrigley Field'],['MLB','2027-09-26','','Regular season ends','Final day before the playoffs'],
+['PWHL','2027-03-07','','All-Star Game','Scotiabank Arena, Toronto'],['PWHL','2027-03-22','','Trade deadline','Last day for deals'],['PWHL','2027-04-18','','Regular season ends','Two games on the last day'],['PWHL','2027-04-19','','Walter Cup Playoffs','Start this week, exact date TBD'],
+['NBA','2027-01-14','','Paris Game','Spurs vs. Pelicans, 2 PM Eastern'],['NBA','2027-01-17','','Manchester Game','Spurs vs. Pelicans'],['NBA','2027-02-03','','Pioneers Classic','Knicks at Pistons, 7 PM Eastern'],['NBA','2027-02-11','','Trade deadline','Last day for deals'],['NBA','2027-02-19','2027-02-21','All-Star Weekend','Phoenix'],['NBA','2027-04-11','','Regular season ends','All 30 teams play'],['NBA','2027-04-13','2027-04-16','Play-In Tournament','Final playoff spots decided'],['NBA','2027-04-17','','Playoffs begin','First round opens']].map(([l,d,to,n,s])=>({id:l+d,l,d,to,n,s,big:1}));
+// PGA Tour 2027: start|end|name|course|kind (M major, S signature, P playoffs, T other big)
+`01-21|01-24|The American Express|PGA West
+01-27|01-30|The Sentry|Torrey Pines
+02-04|02-07|Pebble Beach Pro-Am|Pebble Beach Golf Links|S
+02-11|02-14|WM Phoenix Open|TPC Scottsdale
+02-18|02-21|The Genesis Invitational|Riviera Country Club|S
+02-18|02-21|Puerto Rico Open|Grand Reserve Golf Club
+02-25|02-28|Cognizant Classic|PGA National
+03-04|03-07|Cadillac Championship|Trump National Doral|S
+03-11|03-14|The Players Championship|TPC Sawgrass|T
+03-18|03-21|Arnold Palmer Invitational|Bay Hill|S
+03-25|03-28|Houston Open|Memorial Park
+04-01|04-04|Texas Open|TPC San Antonio
+04-08|04-11|Masters Tournament|Augusta National|M
+04-15|04-18|RBC Heritage|Harbour Town|S
+04-22|04-25|Zurich Classic of New Orleans|TPC Louisiana
+04-29|05-02|CJ Cup Byron Nelson|TPC Craig Ranch
+05-06|05-09|Valspar Championship|Innisbrook, Copperhead
+05-13|05-16|Truist Championship|Quail Hollow|S
+05-13|05-16|Myrtle Beach Classic|Dunes Golf and Beach Club
+05-20|05-23|PGA Championship|PGA Frisco|M
+05-27|05-30|Charles Schwab Challenge|Colonial Country Club
+06-03|06-06|The Memorial Tournament|Muirfield Village|S
+06-10|06-13|Canadian Open|TPC Toronto
+06-17|06-20|U.S. Open|Pebble Beach Golf Links|M
+06-24|06-27|Travelers Championship|TPC River Highlands|S
+07-01|07-04|John Deere Classic|TPC Deere Run
+07-08|07-11|Scottish Open|The Renaissance Club
+07-08|07-11|ISCO Championship|Hurstbourne Country Club
+07-15|07-18|The Open Championship|St Andrews, Old Course|M
+07-15|07-18|Corales Puntacana Championship|Puntacana Resort
+07-22|07-25|3M Open|TPC Twin Cities
+07-29|08-01|Sompo Championship|Silverado Resort
+08-05|08-08|GO by Raymond James|Sedgefield Country Club
+08-12|08-15|St. Jude Championship|TPC Southwind|P
+08-19|08-22|BMW Championship|Liberty National|P
+08-26|08-29|Tour Championship|East Lake|P
+09-17|09-19|Ryder Cup|Adare Manor, Ireland|T
+09-30|10-03|Biltmore Championship|The Cliffs at Walnut Cove
+10-07|10-10|Bank of Utah Championship|Black Desert Resort
+10-21|10-24|Baycurrent Classic|Yokohama Country Club
+11-04|11-07|World Wide Technology Championship|El Cardonal at Diamante
+11-11|11-14|Bermuda Championship|Port Royal
+11-18|11-21|The RSM Classic|Sea Island
+12-02|12-05|Hero World Challenge|Albany, Bahamas`.split('\n').forEach((x,i,a)=>{const[d,to,n,c,k]=x.split('|');E.push({id:'PGA2027-'+d+(a[i-1]?.startsWith(d)?'b':''),l:'PGA',d:'2027-'+d,to:'2027-'+to,n,s:({M:'Major, ',S:'Signature event, ',P:'FedExCup playoffs, '}[k]||'')+c,big:k&&k!=='S'})});
+// Racing 2027: start|end|name|track|kind (B big, X testing)
+const R=['F1','IMSA','NASCAR'],race=(l,s)=>s.trim().split('\n').forEach(x=>{const[d,to,n,c,k]=x.split('|');E.push({id:l+'2027-'+d,l,d:'2027-'+d,to:to&&'2027-'+to,n,s:c,big:k==='B',test:k==='X'})});
+race('F1',`02-24|02-27|Preseason testing|Bahrain|X
+03-12|03-14|Bahrain Grand Prix|Season opener, sprint weekend|B
+03-19|03-21|Saudi Arabian Grand Prix|Jeddah
+04-02|04-04|Australian Grand Prix|Melbourne, sprint weekend
+04-09|04-11|Japanese Grand Prix|Suzuka, sprint weekend
+04-16|04-18|Chinese Grand Prix|Shanghai
+04-30|05-02|Miami Grand Prix|Miami|B
+05-21|05-23|Canadian Grand Prix|Montreal, sprint weekend
+06-04|06-06|Monaco Grand Prix|Monaco, sprint weekend|B
+06-18|06-20|Portuguese Grand Prix|Portimão
+07-02|07-04|British Grand Prix|Silverstone, sprint weekend
+07-09|07-11|Austrian Grand Prix|Red Bull Ring
+07-23|07-25|Belgian Grand Prix|Spa-Francorchamps
+07-30|08-01|Hungarian Grand Prix|Budapest
+09-03|09-05|Italian Grand Prix|Monza, sprint weekend
+09-10|09-12|Spanish Grand Prix|Madrid
+09-24|09-26|Azerbaijan Grand Prix|Baku
+10-01|10-03|Turkish Grand Prix|Istanbul, provisional
+10-08|10-10|Singapore Grand Prix|Marina Bay
+10-22|10-24|United States Grand Prix|Austin|B
+10-29|10-31|Mexico City Grand Prix|Mexico City
+11-05|11-07|São Paulo Grand Prix|Interlagos, sprint weekend
+11-18|11-20|Las Vegas Grand Prix|Saturday night race|B
+12-03|12-05|Qatar Grand Prix|Lusail, sprint weekend
+12-10|12-12|Abu Dhabi Grand Prix|Season finale, sprint weekend|B`);
+race('IMSA',`01-22|01-24|Roar Before the 24|Test weekend, Daytona|X
+01-28|01-31|Rolex 24 at Daytona|24 hours, Daytona|B
+03-17|03-20|12 Hours of Sebring|12 hours, Sebring|B
+04-16|04-17|Grand Prix of Long Beach|100 minutes, Long Beach
+04-30|05-02|Laguna Seca|2 hours 40 minutes, Monterey
+06-04|06-05|Detroit Grand Prix|100 minutes, downtown Detroit
+06-24|06-27|Six Hours of The Glen|6 hours, Watkins Glen
+07-09|07-11|Canadian Tire Motorsport Park|2 hours 40 minutes, Ontario
+07-29|08-01|Road America|6 hours, Elkhart Lake
+08-20|08-22|GT Challenge at VIR|2 hours 40 minutes, Virginia
+09-17|09-19|Battle on the Bricks|2 hours 40 minutes, Indianapolis
+10-07|10-09|Petit Le Mans|10 hours, Road Atlanta|B`);
+race('NASCAR',`02-13||The Clash|Exhibition, Daytona
+02-18||Duel at Daytona|Daytona 500 qualifying races
+02-21||Daytona 500|Daytona, 2:30 PM Eastern|B
+02-28||Autotrader 400|EchoPark Speedway, Atlanta
+03-07||Texas Grand Prix|Circuit of The Americas
+03-14||Phoenix|Phoenix Raceway
+03-21||Las Vegas|Las Vegas Motor Speedway
+04-04||Darlington|Darlington Raceway
+04-11||Bristol|Bristol Motor Speedway
+04-18||Cook Out 400|Martinsville Speedway
+04-25||Jack Link's 500|Talladega Superspeedway
+05-02||Würth 400|Texas Motor Speedway
+05-09||Kansas|Kansas Speedway
+05-16||Dover|Dover Motor Speedway
+05-23||All-Star Race|North Wilkesboro Speedway|B
+05-30||Coca-Cola 600|Charlotte Motor Speedway|B
+06-06||Nashville|Nashville Superspeedway
+06-13||Great American Getaway 400|Pocono Raceway
+06-20||Michigan|Michigan International Speedway
+06-27||Chicagoland|Chicagoland Speedway
+07-04||Iowa|Iowa Speedway
+07-11||Toyota/Save Mart 350|Sonoma Raceway
+07-18||Dollar Tree 400|EchoPark Speedway, Atlanta
+07-25||Brickyard 400|Indianapolis Motor Speedway|B
+08-01||San Diego|Naval Base Coronado
+08-14||Bristol Night Race|Bristol Motor Speedway
+08-22||Enjoy Illinois 300|World Wide Technology Raceway
+08-28||Coke Zero Sugar 400|Daytona
+09-05||Southern 500|Darlington Raceway|B
+09-11||Richmond|Chase opener, Richmond Raceway|B
+09-19||Watkins Glen|Chase race, Watkins Glen International
+09-26||New Hampshire|Chase race, New Hampshire Motor Speedway
+10-03||Kansas|Chase race, Kansas Speedway
+10-10||Las Vegas|Chase race, Las Vegas Motor Speedway
+10-17||Charlotte|Chase race, Charlotte Motor Speedway
+10-24||Freeway Insurance 500|Chase race, Phoenix Raceway
+10-31||YellaWood 500|Chase race, Talladega Superspeedway
+11-07||Xfinity 500|Chase race, Martinsville Speedway
+11-14||Championship Race|Season finale, Homestead-Miami|B`);
+// where each event is, in date order, for map links
+const at=(l,q)=>{const a=q.split('|'),b=E.filter(e=>e.l===l);if(a.length!==b.length)console.error('places',l,a.length,b.length);b.forEach((e,i)=>e.q=a[i])};
+at('F1','Bahrain International Circuit|Bahrain International Circuit|Jeddah Corniche Circuit|Albert Park Circuit Melbourne|Suzuka Circuit|Shanghai International Circuit|Miami International Autodrome|Circuit Gilles Villeneuve|Circuit de Monaco|Autodromo Internacional do Algarve|Silverstone Circuit|Red Bull Ring|Circuit de Spa-Francorchamps|Hungaroring|Autodromo Nazionale Monza|Madring Madrid|Baku City Circuit|Istanbul Park|Marina Bay Street Circuit Singapore|Circuit of The Americas|Autodromo Hermanos Rodriguez|Autodromo Jose Carlos Pace Interlagos|Las Vegas Strip Circuit|Lusail International Circuit|Yas Marina Circuit');
+at('IMSA','Daytona International Speedway|Daytona International Speedway|Sebring International Raceway|Long Beach Convention Center|WeatherTech Raceway Laguna Seca|Renaissance Center Detroit|Watkins Glen International|Canadian Tire Motorsport Park|Road America|Virginia International Raceway|Indianapolis Motor Speedway|Michelin Raceway Road Atlanta');
+at('NASCAR','Daytona International Speedway|Daytona International Speedway|Daytona International Speedway|EchoPark Speedway|Circuit of The Americas|Phoenix Raceway|Las Vegas Motor Speedway|Darlington Raceway|Bristol Motor Speedway|Martinsville Speedway|Talladega Superspeedway|Texas Motor Speedway|Kansas Speedway|Dover Motor Speedway|North Wilkesboro Speedway|Charlotte Motor Speedway|Nashville Superspeedway|Pocono Raceway|Michigan International Speedway|Chicagoland Speedway|Iowa Speedway|Sonoma Raceway|EchoPark Speedway|Indianapolis Motor Speedway|Naval Air Station North Island|Bristol Motor Speedway|World Wide Technology Raceway|Daytona International Speedway|Darlington Raceway|Richmond Raceway|Watkins Glen International|New Hampshire Motor Speedway|Kansas Speedway|Las Vegas Motor Speedway|Charlotte Motor Speedway|Phoenix Raceway|Talladega Superspeedway|Martinsville Speedway|Homestead-Miami Speedway');
+at('PGA','PGA West La Quinta CA|Torrey Pines Golf Course La Jolla CA|Pebble Beach Golf Links|TPC Scottsdale|Riviera Country Club Pacific Palisades|Grand Reserve Golf Club Rio Grande Puerto Rico|PGA National Resort Palm Beach Gardens|Trump National Doral Miami|TPC Sawgrass|Bay Hill Club Orlando|Memorial Park Golf Course Houston|TPC San Antonio|Augusta National Golf Club|Harbour Town Golf Links|TPC Louisiana|TPC Craig Ranch McKinney TX|Innisbrook Golf Resort Palm Harbor FL|Quail Hollow Club Charlotte|Dunes Golf and Beach Club Myrtle Beach|PGA Frisco|Colonial Country Club Fort Worth|Muirfield Village Golf Club Dublin OH|TPC Toronto at Osprey Valley|Pebble Beach Golf Links|TPC River Highlands|TPC Deere Run|The Renaissance Club North Berwick|Hurstbourne Country Club Louisville|Old Course St Andrews|Puntacana Resort Corales Golf Course|TPC Twin Cities|Silverado Resort Napa|Sedgefield Country Club Greensboro|TPC Southwind|Liberty National Golf Club|East Lake Golf Club Atlanta|Adare Manor|The Cliffs at Walnut Cove|Black Desert Resort Ivins UT|Yokohama Country Club|El Cardonal at Diamante|Port Royal Golf Course Bermuda|Sea Island Golf Club|Albany Golf Course Bahamas');
+// Circuit outlines simplified from github.com/bacinger/f1-circuits, MIT License, Copyright (c) 2019-2025 Tomislav Bacinger.
+// Permission is granted free of charge to use, copy, modify and distribute, with this notice kept; provided "as is", without warranty.
+const O={"F12027-03-12":[3.36,"M167 15L237 17L284 19L286 22L285 26L275 35L274 40L280 61L258 174L255 180L250 180L244 176L239 170L218 146L212 142L199 135L196 130L198 114L196 105L162 77L159 72L164 69L204 75L230 79L237 77L249 65L247 62L220 58L170 55L106 53L98 55L95 63L96 73L103 83L112 91L132 99L138 106L143 117L142 128L130 152L125 158L119 162L113 160L107 153L35 24L34 18L47 10L61 10L111 12Z"],"F12027-03-19":[3.84,"M79 111L123 95L124 93L123 90L125 87L129 88L139 91L147 90L172 86L174 82L177 79L182 76L189 76L194 79L198 81L207 79L210 77L213 72L226 72L232 74L234 80L237 83L246 85L254 87L263 89L284 88L305 87L308 85L310 81L309 77L305 74L298 74L290 78L282 81L276 82L269 82L263 79L256 76L249 75L244 73L242 68L238 64L229 63L220 63L209 68L198 72L190 72L181 72L171 75L160 82L151 85L138 85L129 84L124 83L120 86L116 90L105 93L100 93L84 85L73 81L65 82L51 85L42 89L33 94L25 101L17 110L11 120L10 125L13 127L26 125L49 120L66 115Z"],"F12027-04-02":[3.28,"M110 77L137 51L139 50L145 52L149 52L156 50L160 46L168 38L176 30L188 21L203 12L208 10L210 11L212 16L214 25L216 26L233 26L240 26L243 29L251 41L258 56L262 65L264 70L260 74L258 80L257 90L254 96L250 101L244 105L236 107L218 110L213 109L207 105L202 102L182 98L175 98L164 99L158 102L151 105L145 110L134 123L132 128L132 139L130 144L115 163L107 168L98 172L71 179L66 180L61 166L56 155L57 150L60 146L79 136L80 133L72 125L70 121L71 116Z"],"F12027-04-09":[3.61,"M266 100L285 123L308 152L310 160L306 172L300 175L293 172L277 149L270 145L257 143L252 127L246 120L233 118L224 114L221 106L226 89L223 80L212 74L202 71L192 72L182 76L175 83L160 101L137 104L134 101L130 87L125 58L127 49L132 37L128 34L125 37L113 55L106 62L88 66L73 63L59 57L49 47L44 40L37 20L31 15L21 15L12 19L10 27L13 34L26 44L43 56L63 65L99 78L134 91L143 91L156 86L164 80L182 63L192 57L198 61L206 55L217 54L228 58L240 68Z"],"F12027-04-16":[3.39,"M114 163L94 167L86 164L82 158L81 150L85 143L91 141L96 145L94 154L99 159L104 156L107 146L104 140L93 127L76 107L66 82L62 69L67 68L75 75L82 83L96 107L104 114L114 116L124 112L129 107L136 93L142 87L151 85L158 91L165 103L170 105L179 96L179 91L152 47L141 29L137 30L130 35L124 31L122 24L125 14L133 10L145 12L154 21L188 73L221 122L257 176L258 180L251 179L246 176L220 140L184 147Z"],"F12027-04-30":[3.36,"M158 69L199 94L199 98L189 107L186 115L186 127L176 138L161 143L146 142L97 114L85 110L74 114L66 119L57 120L47 113L38 106L28 106L18 110L11 118L10 128L16 135L25 134L62 140L116 138L137 145L158 152L183 155L209 148L252 132L280 118L293 108L290 104L282 98L279 91L283 84L295 83L305 78L310 69L305 65L309 50L307 46L159 40L50 35L46 39L51 45L63 53L73 54L91 46L107 43L125 48Z"],"F12027-05-21":[2.71,"M93 128L63 134L46 136L25 134L21 136L18 143L14 144L10 139L11 133L14 121L20 112L35 95L39 94L46 95L62 83L68 74L76 70L105 69L109 67L109 59L112 53L119 50L131 48L158 46L173 47L185 49L209 55L213 59L214 65L222 69L259 78L281 79L307 74L310 77L308 79L293 81L278 88L237 104L136 125L129 124L126 121Z"],"F12027-06-04":[2.07,"M228 121L233 122L238 124L270 148L273 152L271 156L262 158L252 164L250 168L252 169L263 161L266 161L270 170L271 180L253 180L227 175L212 168L196 154L186 137L177 115L171 89L166 86L165 56L161 29L147 22L127 21L120 28L91 33L86 28L69 35L60 42L50 52L47 43L48 33L55 31L75 20L99 13L134 10L159 14L166 16L168 35L177 73L187 100L192 123L205 134L219 130Z"],"F12027-06-18":[2.89,"M183 37L278 10L282 11L304 40L305 46L295 80L292 81L275 57L261 54L134 90L132 95L136 99L176 103L203 99L240 80L247 82L268 98L266 109L190 121L176 129L154 170L134 180L129 178L115 138L102 125L65 119L57 127L59 132L89 159L82 174L67 175L56 169L23 139L15 120L20 97L37 79Z"],"F12027-07-02":[3.66,"M300 111L302 147L299 154L291 160L276 164L257 168L217 170L205 175L198 177L181 171L172 172L161 179L154 180L146 176L135 159L116 149L28 99L21 93L18 86L22 74L41 64L59 48L74 35L68 25L73 17L89 10L98 14L157 59L162 70L160 93L161 102L184 132L181 138L165 143L164 147L173 153L188 156L194 155L266 76L269 64L266 59L251 57L244 48L251 40L279 52L293 66Z"],"F12027-07-09":[2.68,"M205 162L140 180L135 178L98 123L75 77L65 59L25 15L27 12L66 10L91 13L151 24L195 26L197 31L189 46L176 55L160 58L117 52L102 60L100 75L118 107L135 113L150 101L168 89L274 86L286 98L295 129L286 138Z"],"F12027-07-23":[4.35,"M268 61L296 46L298 48L285 73L276 84L244 111L235 123L221 128L197 141L181 151L92 177L79 180L72 175L65 172L51 175L47 173L23 139L22 135L28 130L35 133L45 148L48 150L67 144L110 135L118 129L119 112L113 101L69 82L63 74L66 64L66 55L41 37L38 30L51 13L60 10L73 14L83 21L103 43L117 68L127 78L152 90L159 90L190 79L208 76L227 75L230 83Z"],"F12027-07-30":[2.72,"M110 52L143 11L149 10L151 17L150 29L142 44L121 72L122 79L130 83L148 74L155 75L201 98L218 109L245 102L253 104L257 110L253 120L245 130L228 145L222 142L198 148L195 152L193 165L188 171L181 171L160 168L138 180L127 180L82 141L82 136L95 125L105 112L102 106L96 104L78 125L70 126L63 121L63 111Z"],"F12027-09-03":[3.6,"M121 15L203 23L204 26L206 29L224 25L251 27L262 31L274 41L283 57L287 94L289 122L294 125L296 134L306 164L306 171L301 176L266 180L262 178L240 140L230 125L179 67L173 64L165 65L158 61L153 56L26 42L17 39L14 31L16 23L23 15L34 11L62 10L79 11Z"],"F12027-09-10":[3.4,"M38 118L32 88L25 87L23 77L26 66L64 41L90 25L117 19L132 20L147 27L149 24L158 26L169 22L176 18L197 10L205 16L211 15L222 10L244 10L257 23L264 22L282 16L291 18L296 26L297 36L290 46L279 49L268 47L229 19L225 19L207 40L187 41L173 49L169 57L170 81L173 86L163 93L148 102L143 107L144 122L142 134L135 139L93 147L90 150L93 156L94 171L72 177L52 180L48 174Z"],"F12027-09-24":[3.73,"M274 46L276 44L276 42L266 21L261 10L244 16L197 36L171 48L180 72L174 76L154 85L147 91L149 96L147 99L121 119L115 123L112 122L106 103L100 101L95 101L92 94L83 96L64 105L51 113L47 125L44 138L45 162L69 175L77 179L82 180L86 172L92 161L109 145L113 139L115 125L120 122L146 101L187 83L214 72L257 53Z"],"F12027-10-01":[3.32,"M131 169L164 162L164 158L161 145L162 138L169 129L184 121L202 117L222 117L228 113L229 95L233 94L245 94L249 92L248 82L193 51L192 47L202 40L238 47L243 47L254 40L257 28L252 20L244 11L238 10L171 29L167 33L171 45L149 109L65 156L63 159L65 163L72 164L74 165L73 177L74 180Z"],"F12027-10-08":[3.06,"M287 73L293 119L283 135L260 135L231 132L226 118L146 114L135 112L102 85L95 88L90 106L76 177L72 180L65 174L49 158L44 146L43 139L29 131L27 125L59 65L69 55L95 79L114 48L121 47L177 78L250 83L261 75L253 39L250 24L253 10L263 13L277 17L281 20Z"],"F12027-10-22":[3.43,"M71 149L105 175L115 180L116 177L107 148L113 134L140 117L147 104L153 99L162 93L164 84L171 73L181 68L202 76L209 74L220 63L227 61L234 65L238 69L269 62L306 17L309 12L304 10L253 25L203 36L119 47L119 50L137 77L134 81L122 79L118 70L109 62L101 62L111 83L115 98L107 110L91 114L79 110L58 82L53 81L14 97L11 102Z"],"F12027-10-29":[2.67,"M83 12L192 26L261 36L272 40L272 54L278 59L271 83L227 155L226 162L234 167L219 180L213 179L213 176L219 126L208 118L201 107L193 100L168 96L160 80L140 69L73 58L70 40L67 28L58 34L43 30L42 21L53 10Z"],"F12027-11-05":[2.68,"M102 26L38 43L26 53L32 65L39 76L30 97L31 113L43 131L79 146L179 171L213 180L222 175L228 146L224 131L210 116L157 78L143 65L141 48L149 35L180 26L193 28L194 35L187 47L193 61L203 60L222 43L243 36L254 38L253 45L233 63L226 79L231 95L276 125L283 125L294 100L293 82L284 54L271 35L254 26L207 15L179 10L149 15Z"],"F12027-11-18":[3.85,"M59 174L63 177L67 176L70 171L70 166L66 157L59 150L58 143L61 137L68 131L197 128L200 130L199 164L202 170L209 176L223 180L226 178L227 173L232 172L244 178L249 174L251 128L256 108L293 86L298 76L302 60L296 56L257 35L236 25L217 19L183 13L169 12L136 12L43 10L27 10L27 14L21 21L18 30L18 82L18 118L21 138L24 143L50 166Z"],"F12027-12-03":[3.34,"M139 40L193 10L198 10L204 18L191 42L190 47L194 52L199 54L219 54L224 56L259 87L260 96L250 107L242 108L219 87L213 87L213 94L227 130L221 138L213 136L203 127L187 122L181 116L175 95L167 93L161 98L153 110L150 122L150 134L153 165L149 170L130 180L107 166L106 163L113 127L109 119L62 93L60 88L61 84Z"],"F12027-12-10":[3.28,"M142 93L148 137L152 140L189 132L193 128L202 107L213 99L228 100L248 104L306 97L310 91L307 86L224 60L163 40L114 25L113 34L95 41L72 56L43 91L27 115L10 151L14 162L22 165L32 162L37 151L41 114L57 95L75 91L80 108L86 111L100 110L102 97L99 61L116 48L129 43L135 46Z"],"IMSA2027-06-24":[3.37,"M305 41L309 44L310 51L300 96L293 105L275 111L260 114L251 119L225 144L196 152L60 156L48 149L44 141L47 124L85 92L88 86L86 77L73 71L17 73L10 65L12 58L23 51L117 44L121 49L105 91L105 97L117 104L169 91L175 80L180 39L187 34L249 37Z"]};
+// Oval diagrams: shape, miles, banking
+const SH={oval:'M95 35H225A60 60 0 0 1 225 155H95A60 60 0 0 1 95 35Z',tri:'M95 30H225A58 58 0 0 1 238 144L160 168L82 144A58 58 0 0 1 95 30Z',quad:'M95 30H225A58 58 0 0 1 244 142L205 162H115L76 142A58 58 0 0 1 95 30Z',d:'M95 30H225A56 56 0 0 1 250 134Q160 188 70 134A56 56 0 0 1 95 30Z',egg:'M95 25L235 42A54 54 0 0 1 235 148L95 165A70 70 0 0 1 95 25Z',triangle:'M50 135L118 38Q130 20 150 30L282 128Q300 158 268 162H70Q36 160 50 135Z',box:'M75 35H245Q285 35 285 75V115Q285 155 245 155H75Q35 155 35 115V75Q35 35 75 35Z',clip:'M65 60H255A35 35 0 0 1 255 130H65A35 35 0 0 1 65 60Z',dog:'M95 30H200L240 42A56 56 0 0 1 225 155H95A62 62 0 0 1 95 30Z'};
+const OV={'Daytona International Speedway':['tri',2.5,'31° banking'],'EchoPark Speedway':['quad',1.54,'28° banking'],'Phoenix Raceway':['dog',1,'8° to 11° banking'],'Las Vegas Motor Speedway':['tri',1.5,'20° banking'],'Darlington Raceway':['egg',1.366,'23° to 25° banking'],'Bristol Motor Speedway':['oval',.533,'26° to 30° banking'],'Martinsville Speedway':['clip',.526,'paperclip'],'Talladega Superspeedway':['tri',2.66,'33° banking'],'Texas Motor Speedway':['quad',1.5,'20° and 24° banking'],'Kansas Speedway':['tri',1.5,'17° to 20° banking'],'Dover Motor Speedway':['oval',1,'24° banking'],'North Wilkesboro Speedway':['oval',.625,'14° banking'],'Charlotte Motor Speedway':['quad',1.5,'24° banking'],'Nashville Superspeedway':['tri',1.333,'14° banking'],'Pocono Raceway':['triangle',2.5,'6° to 14° banking'],'Michigan International Speedway':['d',2,'18° banking'],'Chicagoland Speedway':['tri',1.5,'18° banking'],'Iowa Speedway':['d',.875,'12° to 14° banking'],'Indianapolis Motor Speedway':['box',2.5,'9° banking'],'World Wide Technology Raceway':['egg',1.25,'9° to 11° banking'],'Richmond Raceway':['d',.75,'14° banking'],'New Hampshire Motor Speedway':['clip',1.058,'2° to 7° banking'],'Homestead-Miami Speedway':['oval',1.5,'18° to 20° banking']};
+O['F12027-02-24']=O['F12027-03-12'];
+const map=e=>{const o=O[e.id],v=e.l==='NASCAR'&&OV[e.q];return o?{p:o[1],t:`${o[0]} miles, outline from mapped track data`}:v?{p:SH[v[0]],t:`${v[1]} miles, ${v[2]}. Simplified diagram, not to scale`}:null};
+const draw1=p=>`<svg viewBox="0 0 320 190" aria-hidden="true"><path d="${p}"/></svg>`;
+const op=new Set();
+E.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
+const L=['NHL','PWHL','NFL','NBA','MLB','PGA','RACE'],nm=l=>l==='RACE'?'Motorsports':l,K=l=>`--k:var(--${l.toLowerCase()})`;
+let S={on:[...L],fav:[],mine:false,lg:'',ev:['NHL2026-12-31','NFL2027-02-14'],lead:'30',v:'games',n:0,ser:[...R],gb:[],mute:[],tp:'',pv:'games'};
+try{Object.assign(S,JSON.parse(localStorage.getItem('gameday')||'{}'))}catch{}
+if(S.n<3){S.on=[...new Set([...S.on,...(S.n?[]:['NBA','PGA']),...(S.n<2?['RACE']:[]),'PWHL'])];S.n=3}
+const onE=e=>R.includes(e.l)?S.on.includes('RACE')&&S.ser.includes(e.l):S.on.includes(e.l);
+if(S.v==='team'&&!team[S.tp])S.v='games';
+const keep=()=>{try{localStorage.setItem('gameday',JSON.stringify(S))}catch{}};
+const flip=(a,x)=>a.includes(x)?a.filter(y=>y!==x):[...a,x];
+const isF=t=>S.fav.includes(t.id),hasF=g=>isF(g.a)||isF(g.h);
+const txt=c=>{const n=parseInt(c.slice(1),16);return (n>>16)*.299+(n>>8&255)*.587+(n&255)*.114>150?'#141315':'#fff'};
+const dur=g=>g.tbd?10*HR:(g.l==='NFL'?3.25:2.6)*HR,live=g=>g.t+dur(g)>Date.now();
+const day=t=>new Date(t).toDateString(),hm=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const clock=g=>g.tbd?'Time TBD':hm(g.t);
+const dname=(t,far)=>{const d=day(t),n=new Date();if(d===n.toDateString())return'Today';n.setDate(n.getDate()+1);if(d===n.toDateString())return'Tomorrow';if(far&&t-Date.now()>6*24*HR)return new Date(t).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});return new Date(t).toLocaleDateString([],{weekday:'long'})};
+const ymd=s=>{const[y,m,d]=s.split('-');return new Date(+y,m-1,+d)};
+const evLive=e=>{const d=ymd(e.to||e.d);d.setDate(d.getDate()+1);return d>Date.now()};
+const ic=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${p}"/></svg>`;
+const bell=ic('M6 9a6 6 0 0 1 12 0c0 6 2.5 7 2.5 8h-17c0-1 2.5-2 2.5-8M10 21h4'),chev=ic('M9 5l7 7-7 7');
+const NI={games:'M4 6h16v14H4zM4 10.500h16M8 3v4M16 3v4',events:'M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1 5 3.500 5M17 6h3c0 3-1 5-3.500 5M12 14v5M8 20h8',teams:'M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900-5.200-2.800-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z',alerts:'M6 9a6 6 0 0 1 12 0c0 6 2.500 7 2.500 8h-17c0-1 2.500-2 2.500-8M10 21h4'};
+const picks=()=>G.filter(g=>live(g)&&hasF(g)&&S.on.includes(g.l));
+const auto=g=>hasF(g)&&S.on.includes(g.l),rung=g=>auto(g)?!S.mute.includes(g.id):S.gb.includes(g.id);
+const rings=()=>G.filter(g=>live(g)&&rung(g));
+const gbell=g=>`<button class="bell" data-b="${g.id}" aria-pressed="${rung(g)}" aria-label="Alert for ${g.a.name} at ${g.h.name}">${bell}</button>`;
+const star=t=>`<button class="star" data-t="${t.id}" aria-pressed="${isF(t)}" aria-label="Favorite ${t.full}">${ic(NI.teams)}</button>`;
+const noMLB=()=>!G.some(g=>g.l==='MLB'&&live(g));
+const evs=()=>E.filter(e=>evLive(e)&&S.ev.includes(e.id)&&onE(e));
+const left=m=>m>=1440?`${Math.floor(m/1440)}d ${Math.floor(m/60)%24}h`:m>=60?`${Math.floor(m/60)}h ${m%60}m`:`${m} min`;
+let next,fo=false,mo='',y0=0;
+function tick(){
+  if(next&&!live(next))return draw();
+  if(!next)return;
+  const m=Math.max(0,Math.ceil((next.t-Date.now())/6e4));
+  $('count').textContent=next.t<=Date.now()?'Underway':left(m);
+}
+const mon=(d,o='short')=>d.toLocaleDateString([],{month:o});
+// consecutive items sharing a key become one titled card
+function group(a,key,head,row){const out=[];a.forEach(x=>{const k=key(x),g=out[out.length-1];g&&g.k===k?g.a.push(x):out.push({k,a:[x]})});
+  return out.map(g=>`<div class="hd">${head(g.a)}</div><div class="card">${g.a.map(x=>row(x)).join('')}</div>`).join('')}
+function evRow(e,bare){const d=ymd(e.d),t=e.to&&ymd(e.to),m=mon(d),o=map(e),x=op.has(e.id);
+  const body=`<span><b>${e.n}</b><small${bare?'':' class="lg"'}>${bare?'':(nm(e.l)+' · ')}${e.s}</small></span>${o?draw1(o.p):e.q?chev:''}`;
+  return`<div class="ev" style="${K(e.l)}"><div class="dt"><small>${m}${t&&mon(t)!==m?'–'+mon(t):''}</small>${d.getDate()}${t?'–'+t.getDate():''}</div>${e.q?`<button class="inf" data-p="${e.id}" aria-expanded="${x}">${body}</button>`:`<div class="inf">${body}</div>`}<button class="bell" data-e="${e.id}" aria-pressed="${S.ev.includes(e.id)}" aria-label="Alert for ${e.l} ${e.n}">${bell}</button>${x?`<div class="map">${o?draw1(o.p):''}<p><b>${e.q}</b>${o?o.t:''}</p><a href="https://maps.apple.com/?q=${encodeURIComponent(e.q)}&amp;t=k" target="_blank" rel="noopener">${e.l==='PGA'?'See course from above':'Satellite view'}</a></div>`:''}</div>`}
+const months=(a,bare)=>group(a,e=>e.d.slice(0,7),g=>`<h3>${mon(ymd(g[0].d),'long')}</h3><span>${ymd(g[0].d).getFullYear()}</span>`,e=>evRow(e,bare));
+const cal=l=>E.filter(e=>evLive(e)&&(l==='RACE'?R.includes(e.l)&&S.ser.includes(e.l):e.l===l));
+const nextE=l=>cal(l).find(e=>!e.test);
+const tour=l=>months(cal(l),l==='PGA')||'<div class="none"><h2>Nothing to show</h2><p>Turn on a series above.</p></div>';
+const mk=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,0)};
+function draw(){
+  keep();
+  const lg=S.lg,cl=lg==='PGA'||lg==='RACE',up=G.filter(g=>live(g)&&(lg?g.l===lg:S.on.includes(g.l))),p=picks();
+  next=cl?null:lg?up[0]:p[0]||up[0];
+  const lead=next&&(isF(next.a)&&!isF(next.h)?next.a:next.h),e=cl&&nextE(lg);
+  let c='#2a2a2d',why=nm(lg),match='Nothing coming up',when='',art='',cnt='';
+  if(next){c=lead.c;why=lg?'Next in the '+lg:p[0]?'Your next game':'Next up';match=`<span>${next.a.name}</span><span>at ${next.h.name}</span>`;when=`${dname(next.t,1)}, ${clock(next)} · ${next.n||next.l}`}
+  else if(e){const n=Math.round((ymd(e.d)-new Date().setHours(0,0,0,0))/864e5),o=map(e);
+    c=lg==='PGA'?'#17603c':'#a80f22';why=lg==='PGA'?'Next on the PGA Tour':'Next in '+e.l;match=e.n;cnt=n>0?`${n} ${n===1?'day':'days'}`:'On now';
+    when=`${ymd(e.d).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})} · ${e.s}`;art=o?draw1(o.p):''}
+  else if(lg==='MLB'){match='Baseball is in the offseason';when='Spring training is scheduled for Feb 19, if the lockout ends in time.'}
+  $('hero').style.cssText=`--c:${c};--t:${txt(c)}`;
+  $('why').textContent=why;$('match').innerHTML=match;$('when').textContent=when;$('art').innerHTML=art;$('count').textContent=cnt;tick();
+  const sg=$('seg'),x0=sg.scrollLeft;
+  sg.innerHTML=['',...L].map(l=>`<button data-g="${l}" aria-pressed="${lg===l}">${nm(l)||'My mix'}</button>`).join('');
+  sg.scrollLeft=x0;const cur=sg.querySelector('[aria-pressed=true]').getBoundingClientRect(),box=sg.getBoundingClientRect();
+  if(cur.width&&(cur.left<box.left+16||cur.right>box.right-16))sg.scrollLeft+=cur.left-box.left-(box.width-cur.width)/2;
+  $('bar').hidden=!!lg;
+  $('bar').innerHTML=`<button class="chip" data-mine aria-pressed="${S.mine}">★ My teams</button><button class="chip" data-f aria-expanded="${fo}">Leagues: ${S.on.length===L.length?'all':S.on.length+' of '+L.length}</button>`;
+  const ms=lg&&!cl?[...new Set(up.map(g=>mk(g.t)))].filter(m=>up.some(g=>mk(g.t)===m&&g.t>Date.now()+14*24*HR)):[];if(!ms.includes(mo))mo='';
+  $('chips').hidden=lg?lg!=='RACE'&&up.length<40:!fo;
+  $('chips').innerHTML=lg==='RACE'?R.map(l=>`<button class="chip" data-r="${l}" aria-pressed="${S.ser.includes(l)}">${l}</button>`).join(''):lg?[['','Soon'],...ms.map(m=>[m,mon(ymd(m+'-01'))])].map(([m,n])=>`<button class="chip" data-m="${m}" aria-pressed="${mo===m}">${n}</button>`).join(''):L.map(l=>`<button class="chip" data-l="${l}" aria-pressed="${S.on.includes(l)}">${nm(l)}</button>`).join('');
+  const mine=S.mine&&!lg,show=mine?up.filter(hasF):lg?(mo?up.filter(g=>mk(g.t)===mo):(up.length<40?up:up.filter(g=>g.t<Date.now()+14*24*HR))):up.filter(g=>g.t<Date.now()+7*24*HR),pick=mine&&!S.fav.length;
+  const tm=t=>`<button class="tm ${isF(t)?'fav':''}" data-tp="${t.id}"><i style="background:${t.c}"></i>${t.full}</button>`;
+  const game=g=>{const x=hasF(g)&&p.find(o=>o!==g&&o.t<g.t+dur(g)&&g.t<o.t+dur(o)),sub=[g.n,x&&`Overlaps with ${x.a.name} at ${x.h.name}`].filter(Boolean).join(' · ');
+    return`<div class="game" style="${K(g.l)}"><div>${tm(g.a)}${tm(g.h)}</div><time datetime="${new Date(g.t).toISOString()}">${clock(g)}<small${lg?'':' class="lg"'}>${lg?'':g.l}</small></time>${gbell(g)}${sub?`<div class="sub">${sub}</div>`:''}</div>`};
+  const go=(attr,t,s)=>`<button class="go" ${attr}><span><b>${t}</b><small>${s}</small></span>${chev}</button>`;
+  const more=lg?(lg==='MLB'&&noMLB()?go('data-v="events"','Key MLB dates','Spring training, Opening Day and more'):''):S.mine?'':[['PGA','Golf'],['RACE','Motorsports']].map(([l,w])=>{const e=S.on.includes(l)&&nextE(l);return e?go(`data-g="${l}"`,e.n,`${w} · starts ${ymd(e.d).toLocaleDateString([],{month:'short',day:'numeric'})}`):''}).join('')+(S.on.includes('MLB')&&noMLB()?go('data-v="events"','MLB is in the offseason','Spring training scheduled for Feb 19'):'');
+  $('list').innerHTML=cl?tour(lg):(group(show,g=>day(g.t),a=>`<h3>${dname(a[0].t)}</h3><span>${new Date(a[0].t).toLocaleDateString([],{month:'short',day:'numeric'})} · ${a.length} ${a.length===1?'game':'games'}</span>`,game)
+   ||(lg==='MLB'?'':`<div class="none"><h2>${pick?'Pick your teams first':'No games to show'}</h2><p>${pick?'Choose favorites and this list shows only their games.':'Nothing loaded matches these filters.'}</p><button class="cta" data-v="teams">Choose teams</button></div>`))
+   +(more?`<div class="hd"><h3>${lg?'Coming up':'Later on'}</h3></div><div class="card">${more}</div>`:'');
+  $('lock').hidden=!S.on.includes('MLB')||!$('lock').textContent;
+  $('events').innerHTML=months(E.filter(e=>e.big&&evLive(e)&&onE(e)))||'<div class="none"><h2>No events to show</h2><p>Turn on a league in Games to see its events.</p></div>';
+  drawTeams();
+  const inc=[...rings().map(g=>[g.t,`${g.a.name} at ${g.h.name}`,`${dname(g.t,1)}, ${clock(g)}`]),...evs().map(e=>[+ymd(e.d),`${e.l} ${e.n}`,ymd(e.d).toLocaleDateString([],{month:'short',day:'numeric'})])].sort((a,b)=>a[0]-b[0]);
+  $('incH').textContent=`${inc.length} ${inc.length===1?'alert':'alerts'} ready`;
+  $('inc').innerHTML=inc.slice(0,10).map(i=>`<li><b>${i[1]}</b><small class="dim">${i[2]}</small></li>`).join('')+(inc.length>10?`<li class="dim">and ${inc.length-10} more</li>`:'')||'<li class="dim">Star a team, or tap the bell on any game or event.</li>';
+  $('save').disabled=!inc.length;$('lead').value=S.lead;
+  if(S.v==='team')drawTeam();$('v-team').hidden=S.v!=='team';
+  const V=Object.keys(NI),on=S.v==='team'?S.pv:S.v;
+  V.forEach(v=>$('v-'+v).hidden=v!==S.v);
+  $('nav').innerHTML=V.map(v=>`<button data-v="${v}" ${v===on?'aria-current="page"':''}>${ic(NI[v])}${v[0].toUpperCase()+v.slice(1)}</button>`).join('');
+}
+function drawTeam(){
+  const t=team[S.tp],a=G.filter(g=>live(g)&&(g.a===t||g.h===t)),n=a[0],m=n&&Math.max(0,Math.ceil((n.t-Date.now())/6e4)),opp=g=>g.a===t?'at '+g.h.full:'vs '+g.a.full;
+  $('th').style.cssText=`background:${t.c};color:${txt(t.c)}`;
+  $('th').innerHTML=`<p>${t.l}</p><h1>${t.full}</h1><div class="foot"><div>${n?`<div class="big">${n.t<=Date.now()?'Underway':left(m)}</div><p>${dname(n.t,1)}, ${clock(n)} · ${opp(n)}</p>`:'<p>No upcoming games loaded</p>'}</div>${star(t)}</div>`;
+  document.querySelector('[data-back]').innerHTML=chev+(S.pv[0].toUpperCase()+S.pv.slice(1));
+  $('tl').innerHTML=group(a,g=>mk(g.t),x=>`<h3>${mon(new Date(x[0].t),'long')}</h3><span>${x.length} ${x.length===1?'game':'games'} · ${x.filter(g=>g.h===t).length} home</span>`,g=>`<div class="ev"><div class="dt"><small>${new Date(g.t).toLocaleDateString([],{weekday:'short'})}</small>${new Date(g.t).getDate()}</div><button class="inf" data-tp="${(g.a===t?g.h:g.a).id}"><span><b>${opp(g)}</b><small>${clock(g)}${g.n?' · '+g.n:''}</small></span></button>${gbell(g)}</div>`)
+   ||(t.l==='MLB'?'<div class="none"><h2>No games yet</h2><p>They will appear here once the season schedule is loaded.</p></div>':'');
+}
+function drawTeams(){
+  const q=$('q').value.trim().toLowerCase();
+  $('teams').innerHTML=L.filter(l=>T[l]).map(l=>{const r=T[l].filter(t=>t.full.toLowerCase().includes(q));
+    return r.length?`<div class="hd"><h3>${l}</h3></div><div class="teams">${r.map(t=>`<div class="team ${isF(t)?'on':''}" style="--c:${t.c}"><button data-tp="${t.id}"><i></i><span><b>${t.name}</b><small>${t.city===t.name?'':t.city}</small></span></button>${star(t)}</div>`).join('')}</div>`:''}).join('')||'<p>No team matches that search.</p>';
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.v){S.v=d.v;draw();scrollTo(0,0);return}
+  if(d.tp){if(S.v!=='team'){S.pv=S.v;y0=scrollY}S.tp=d.tp;S.v='team';draw();scrollTo(0,0);return}
+  if('back' in d){S.v=S.pv;draw();scrollTo(0,y0);return}
+  if(d.b){const g=G.find(x=>x.id===d.b);if(auto(g))S.mute=flip(S.mute,g.id);else S.gb=flip(S.gb,g.id)}
+  else if(d.p)op.has(d.p)?op.delete(d.p):op.add(d.p);else if('m' in d)mo=d.m;else if('g' in d){S.lg=d.g;mo='';scrollTo(0,0)}else if('f' in d)fo=!fo;else if(d.r)S.ser=flip(S.ser,d.r);else if(d.l)S.on=flip(S.on,d.l);else if('mine'in d)S.mine=!S.mine;else if(d.e)S.ev=flip(S.ev,d.e);
+  else if(d.t){S.fav=flip(S.fav,d.t);const l=team[d.t].l;if(S.fav.includes(d.t)&&!S.on.includes(l))S.on.push(l)}
+  else return;
+  draw();
+  const s=d.b?`[data-b="${d.b}"]`:d.p?`[data-p="${d.p}"]`:'m' in d?`[data-m="${d.m}"]`:'f' in d?'[data-f]':'g' in d?`[data-g="${d.g}"]`:d.r?`[data-r="${d.r}"]`:d.l?`[data-l="${d.l}"]`:d.e?`[data-e="${d.e}"]`:d.t?`[data-t="${d.t}"]`:'[data-mine]';
+  [...document.querySelectorAll(s)].find(x=>x.offsetParent)?.focus({preventScroll:true});
+});
+$('q').addEventListener('input',drawTeams);
+$('lead').addEventListener('change',e=>{S.lead=e.target.value;keep()});
+const z=t=>new Date(t).toISOString().replace(/[-:]|\.\d+/g,''),esc=s=>s.replace(/[\\;,]/g,'\\$&');
+function ics(){
+  const now=z(Date.now()),o=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Game day//EN','CALSCALE:GREGORIAN'];
+  const put=(id,a,sum,desc,trig)=>o.push('BEGIN:VEVENT',`UID:${id.replace(/\W/g,'')}@gameday`,`DTSTAMP:${now}`,...a,`SUMMARY:${esc(sum)}`,`DESCRIPTION:${esc(desc)}`,'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${esc(sum)}`,`TRIGGER:${trig}`,'END:VALARM','END:VEVENT');
+  const ad=d=>`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,0)}${String(d.getDate()).padStart(2,0)}`;
+  rings().forEach(g=>g.tbd?put(g.id,[`DTSTART;VALUE=DATE:${ad(new Date(g.t))}`],`${g.a.name} at ${g.h.name}`,g.l+', time TBD','PT9H'):put(g.id,[`DTSTART:${z(g.t)}`,`DTEND:${z(g.t+dur(g))}`],`${g.a.name} at ${g.h.name}`,g.n||g.l,`-PT${S.lead}M`));
+  evs().forEach(e=>{const p=d=>`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,0)}${String(d.getDate()).padStart(2,0)}`,n=ymd(e.to||e.d);n.setDate(n.getDate()+1);
+    put(e.id,[`DTSTART;VALUE=DATE:${p(ymd(e.d))}`,`DTEND;VALUE=DATE:${p(n)}`],`${e.l} ${e.n}`,e.s,'PT9H')});
+  return[...o,'END:VCALENDAR',''].join('\r\n');
+}
+let dl=null;window.claude?.use?.('downloads').then(d=>dl=d).catch(()=>{});
+$('save').addEventListener('click',async()=>{
+  if(!dl){$('msg').textContent="Calendar export isn't available in this view. Try opening the page in your browser.";return}
+  try{await dl.save({filename:'game-day.ics',data:ics()});$('msg').textContent='File ready. Open it with Calendar and add all events.'}
+  catch(x){$('msg').textContent=x?.code==='declined'?'Nothing was added.':"The file couldn't be saved here. Try opening the page in your browser."}
+});
+// updates.json, refreshed by a scheduled task: {updated, mlbNote, off:["L|YYYY-MM-DD|Away|Home"], games:["L|ISO start or YYYY-MM-DD if time TBD|Away|Home|note"], events:["L|start|end or blank|name|detail"]}
+const safe=x=>String(x??'').replace(/&/g,'and').replace(/'/g,'’').replace(/[<>"`]/g,'').trim(),plain=x=>safe(x).normalize('NFD').replace(/[^a-z0-9]/gi,'').toLowerCase();
+const byName={};Object.values(team).forEach(t=>byName[t.l+plain(t.full)]=t);
+const who=(l,x)=>team[l+x]||byName[l+plain(x)];
+function merge(u){
+  const list=k=>Array.isArray(u[k])?u[k].filter(x=>typeof x==='string').map(x=>x.split('|').map(safe)):[],used=new Set();let skipped=0;
+  const near=(l,a,h,t,days)=>G.filter(g=>g.l===l&&g.a===a&&g.h===h&&!used.has(g)&&Math.abs(g.t-t)<days*24*HR).sort((x,y)=>Math.abs(x.t-t)-Math.abs(y.t-t))[0];
+  const when=d=>d.length<11?Date.parse(d+'T18:00Z'):Date.parse(d);
+  list('off').forEach(([l,d,a,h])=>{const g=near(l,who(l,a),who(l,h),when(d),1);if(g)G.splice(G.indexOf(g),1)});
+  list('games').forEach(([l,d,a,h,n])=>{const A=who(l,a),H=who(l,h),t=when(d),tbd=d.length<11;if(!A||!H||!(t>0)){skipped++;return}
+    let g=near(l,A,H,t,4);if(!g){g={id:l+d.slice(0,10)+A.id+H.id,l,a:A,h:H,n:''};G.push(g)}used.add(g);g.t=t;g.tbd=tbd;if(n)g.n=n});
+  G.sort((x,y)=>x.t-y.t);
+  list('events').forEach(([l,d,to,n,s])=>{if(!/^\d{4}-\d\d-\d\d$/.test(d)||!(L.includes(l)||R.includes(l))||!n)return;let e=E.find(x=>x.l===l&&plain(x.n)===plain(n));if(!e){e={id:l+d+plain(n),l,n,big:true};E.push(e)}e.d=d;e.to=to;if(s)e.s=s;e.s??=''});
+  E.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
+  if(typeof u.mlbNote==='string')$('lock').textContent=u.mlbNote;
+  const at=new Date(u.updated);if(at>0)$('upd').textContent=`Updated ${at.toLocaleDateString([],{month:'short',day:'numeric'})}, ${hm(at)}`;
+  if(skipped)console.warn('updates skipped',skipped);
+}
+draw();setInterval(tick,15e3);
+fetch('updates.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(u=>{if(u){merge(u);draw()}}).catch(()=>{});
+}
+</script></body></html>
