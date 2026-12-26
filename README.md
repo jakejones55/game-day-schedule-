@@ -30,7 +30,7 @@ Each entry is one string with fields split by `|`:
 
 ## Known limits
 
-- **Add to calendar** works only when the app runs as a Claude artifact.
+- **Add to calendar** saves a `game-day.ics` file to open with your calendar app. It hasn't been confirmed on a real iPhone.
 - The daily refresh updates the Claude artifact, not this repository.
 - Favorites are stored in the browser, so they don't move between devices.
 

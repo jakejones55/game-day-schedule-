@@ -771,10 +771,16 @@ function ics(){
     put(e.id,[`DTSTART;VALUE=DATE:${p(ymd(e.d))}`,`DTEND;VALUE=DATE:${p(n)}`],`${e.l} ${e.n}`,e.s,'PT9H')});
   return[...o,'END:VCALENDAR',''].join('\r\n');
 }
+// Outside Claude: a normal browser download. Inside Claude, the page's sandbox blocks this, so the downloads capability is used.
+function saveFile(name,data){
+  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([data],{type:'text/calendar;charset=utf-8'}));
+  a.href=url;a.download=name;a.hidden=true;document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),6e4);
+}
 let dl=null;window.claude?.use?.('downloads').then(d=>dl=d).catch(()=>{});
 $('save').addEventListener('click',async()=>{
-  if(!dl){$('msg').textContent="Calendar export isn't available in this view. Try opening the page in your browser.";return}
-  try{await dl.save({filename:'game-day.ics',data:ics()});$('msg').textContent='File ready. Open it with Calendar and add all events.'}
+  if(!dl&&window.claude?.use){$('msg').textContent="Calendar export isn't available in this view. Try opening the page in your browser.";return}
+  try{if(dl)await dl.save({filename:'game-day.ics',data:ics()});else saveFile('game-day.ics',ics());$('msg').textContent='File ready. Open it with Calendar and add all events.'}
   catch(x){$('msg').textContent=x?.code==='declined'?'Nothing was added.':"The file couldn't be saved here. Try opening the page in your browser."}
 });
 // updates.json, refreshed by a scheduled task: {updated, mlbNote, off:["L|YYYY-MM-DD|Away|Home"], games:["L|ISO start or YYYY-MM-DD if time TBD|Away|Home|note"], events:["L|start|end or blank|name|detail"]}

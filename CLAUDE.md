@@ -27,7 +27,7 @@ Personal sports schedule app, used mostly on an iPhone. One static page, no buil
 - The live copy is a private Claude artifact: https://claude.ai/artifact/RNGQkKmr4dAiSfrqAkN4bv
 - Pushing here does not update that artifact. It has to be republished with the new `index.html`.
 - A daily scheduled task (4:41 AM Eastern) rewrites `updates.json` in the artifact only. Never overwrite the artifact's `updates.json` with the copy in this repository, and keep the format compatible.
-- Artifact pages can't fetch other sites or load remote images. "Add to calendar" uses the artifact `downloads` capability, so it does nothing elsewhere until a normal browser download is added as a fallback.
+- Artifact pages can't fetch other sites or load remote images. "Add to calendar" uses the artifact `downloads` capability inside Claude and a normal browser download (`saveFile()`) everywhere else.
 
 ## Checks
 
