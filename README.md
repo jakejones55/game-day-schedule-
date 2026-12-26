@@ -7,6 +7,8 @@ A personal sports schedule for the NHL, PWHL, NFL, NBA, MLB, PGA Tour, F1, IMSA 
 - League tabs, plus My mix for your own combination
 - Favorite teams and a page for each team
 - Alerts for favorite teams, single games and big events, exported as a calendar file
+- Games in progress move to the top, tinted in both teams' colors, with live scores for the NHL, NFL, NBA and MLB
+- Home venue and a simplified drawing for each game, with a satellite link
 - Track maps for F1 circuits and simplified diagrams for NASCAR ovals
 
 ## Files
@@ -31,11 +33,14 @@ Each entry is one string with fields split by `|`:
 ## Known limits
 
 - **Add to calendar** saves a `game-day.ics` file to open with your calendar app. It hasn't been confirmed on a real iPhone.
+- Live scores need a normal browser, because Claude artifact pages can't fetch other sites. There, games are highlighted by start time only. The PWHL has no score feed.
+- Venue drawings show the type of playing surface, not each building's real shape. PWHL games show the team's main arena, so a one-off game elsewhere may be wrong.
 - The daily refresh updates the Claude artifact, not this repository.
 - Favorites are stored in the browser, so they don't move between devices.
 
 ## Credits
 
+- Live scores: ESPN's public scoreboard, which is undocumented and could change
 - Circuit outlines: simplified from [f1-circuits](https://github.com/bacinger/f1-circuits) by Tomislav Bacinger, MIT License. The notice is in `index.html`.
 - NHL and NBA schedules: Hockey Reference and Basketball Reference
 - Oval lengths and banking: Wikipedia

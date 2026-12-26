@@ -19,6 +19,8 @@ Personal sports schedule app, used mostly on an iPhone. One static page, no buil
 - `season(...)` loads NHL and NBA as `MMDD`, then an Eastern time (`19`, `1930`) followed by `AWAY@HOME` games. `#note` adds a note. US clocks change on 2027-03-14 and the loader handles it.
 - PWHL lines: `*` means venue TBD, `?` means time TBD.
 - `O`: F1 circuit outlines (plus Watkins Glen), from f1-circuits, MIT. Keep the notice. `OV`/`SH`: simplified NASCAR oval diagrams.
+- `HV`: home venues, in the same order as `T`. `NV`: neutral-site venues by game note. `PL`: venue drawings per sport, drawn by `place()`.
+- `scores()`: polls ESPN every 30 seconds while a game is on and sets `g.sc`. It is skipped inside Claude. `on(g)` and `over(g)` say if a game is in progress or finished.
 - `S`: saved state in localStorage key `gameday`. `S.n` is the migration version. When adding a league, bump it and add the league to `S.on`, so existing users see it. Never rename saved ids.
 - `draw()` re-renders everything. `merge()` applies updates.json and must strip markup from its values.
 
