@@ -23,6 +23,7 @@ Personal sports schedule app (called Game Day until Dec 2026; the repository, we
 - `HV`: home venues, in the same order as `T`. `NV`: neutral-site venues by game note. `PL`: venue drawings per sport, drawn by `place()`.
 - `scores()`: polls ESPN every 30 seconds while a game is on and sets `g.sc`. It is skipped inside Claude. `on(g)` and `over(g)` say if a game is in progress, or final or postponed. `live(g)` and `evLive(e)` are false once it has ended, and ended items are never shown.
 - `refresh()`: outside Claude, loads ESPN's next 7 days through `merge()` and caches them in localStorage key `gameday-feed`.
+- `g.tv`: channels for the coming week, set by `setTV()` from the `tv` list `refresh()` caches. `watch(g)` is the short form, `tvAll(g)` the full list in an opened game. ESPN+ next to local channels means it is blacked out locally, so it goes under "Outside local areas".
 - `S.on`: leagues the owner follows, set only in Settings, like favorites (a team page also has a star). Buttons elsewhere link there with `data-go`. Anything new that lists games, events or teams must respect it. Team search covers every league, and starring a team turns its league on.
 - Settings has sub tabs `ST` (alerts, teams, leagues, scores), each a `#st-…` panel. `S.st` is the open one.
 - My mix (`mix()`): Your teams, On now, the next day of games, then later days folded. Rows stay slim: tapping the time opens the venue drawing and notes.

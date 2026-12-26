@@ -73,8 +73,10 @@ main{max-width:680px;margin:auto;padding:0 16px 128px}
 .game time small{display:block;font-weight:400;color:var(--dim);line-height:1.6}
 .sub{grid-column:1/-1;font-size:14px;color:var(--dim)}
 .vn{min-height:58px;color:inherit;text-align:right}
+.vn small{max-width:122px;margin-left:auto;overflow:hidden;text-overflow:ellipsis}
 .vn svg{flex:none;width:27px;margin-right:7px;vertical-align:-3px}.vn path{fill:none;stroke:var(--k);stroke-width:10;stroke-linejoin:round}
 .sub.vn{text-align:left;display:flex;align-items:center;min-height:44px;margin:-7px 0 -9px;width:100%}.sub.vn path{stroke:currentColor}.sub.vn svg{margin-right:10px}
+.tv{margin:14px auto 4px;max-width:360px;font-size:14px;text-align:left}.tv dt{font-weight:500;margin-bottom:4px}.tv dd{display:flex;justify-content:space-between;gap:16px;margin:0;padding:3px 0}.tv dd span{color:var(--dim)}.tv dd span+span{color:var(--ink);text-align:right}.now .tv dd span:first-child{color:#d6d6da}
 .fold{width:100%;min-height:44px;align-items:center;margin-top:14px;margin-bottom:0}.fold h3{font-size:18px;color:var(--dim)}.fold span{display:flex;align-items:center;gap:8px}.fold svg{width:18px;height:18px;transition:transform .15s}
 .fold[aria-expanded=true]{margin-bottom:6px}.fold[aria-expanded=true] h3{color:var(--ink)}.fold[aria-expanded=true] svg{transform:rotate(90deg)}
 /* in progress: tinted with both teams' colors */
@@ -740,6 +742,11 @@ const on=g=>sc(g)?.s==='in'||!g.tbd&&g.t<=Date.now()&&live(g)&&!sc(g);
 // Hide scores: rev holds games the owner chose to reveal, until the app is reopened
 const rev=new Set(),shown=g=>pts(g)&&(!S.hs||rev.has(g.id)),show1=g=>`<button class="rv" data-rv="${g.id}" aria-label="Show score, ${g.a.name} at ${g.h.name}">Show score</button>`;
 const state=g=>on(g)?`<span class="live">${pts(g)?'Live':'Underway'}</span>${shown(g)?' · '+sc(g).d:''}`:over(g)?sc(g).d:'';
+// tv: channels from ESPN, {n: national, a: away team's local, h: home team's local, o: streaming outside those local areas}
+const tvTag=g=>g.tv?g.tv.n[0]||(g.tv.o.includes('ESPN+')?'ESPN+':''):'';
+const watch=g=>{const v=g.tv;if(!v)return'';const f=isF(g.h)?v.h[0]:isF(g.a)?v.a[0]:'';return v.n.slice(0,2).join(' or ')||[f,tvTag(g)].filter(Boolean).join(' or ')};
+const tvAll=g=>{const v=g.tv,w=v&&[['National',v.n],[g.a.name,v.a],[g.h.name,v.h],['Outside local areas',v.o]].filter(x=>x[1].length);
+  return v?`<dl class="tv"><dt>Where to watch</dt>${w.length?w.map(([k,x])=>`<dd><span>${k}</span><span>${x.join(', ')}</span></dd>`).join(''):'<dd><span>No channel listed yet</span></dd>'}</dl>`:''};
 const tint=g=>`--a:${g.a.c};--h:${g.h.c}`;
 const day=t=>new Date(t).toDateString(),hm=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
 const clock=g=>g.tbd?'Time TBD':hm(g.t);
@@ -775,7 +782,7 @@ function group(a,key,head,row){const out=[];a.forEach(x=>{const k=key(x),g=out[o
 function evRow(e,bare){const d=ymd(e.d),t=e.to&&ymd(e.to),m=mon(d),o=map(e),can=e.q&&(o||place(e.l)),x=can&&op.has(e.id);
   const body=`<span><b>${e.n}</b><small${bare?'':' class="lg"'}>${bare?'':(nm(e.l)+' · ')}${e.s}</small></span>${o?draw1(o.p):place(e.l)}`;
   return`<div class="ev" style="${K(e.l)}"><div class="dt"><small>${m}${t&&mon(t)!==m?'–'+mon(t):''}</small>${d.getDate()}${t?'–'+t.getDate():''}</div>${can?`<button class="inf" data-p="${e.id}" aria-expanded="${x}">${body}</button>`:`<div class="inf">${body}</div>`}<button class="bell" data-e="${e.id}" aria-pressed="${S.ev.includes(e.id)}" aria-label="Alert for ${e.l} ${e.n}">${bell}</button>${x?`<div class="map">${o?draw1(o.p):place(e.l,1)}<p><b>${e.q}</b>${o?o.t:''}</p></div>`:''}</div>`}
-const spot=(l,v,n)=>`<div class="map">${v?place(l,1):''}<p>${v?`<b>${amp(v)}</b>`:''}${n||''}</p></div>`;
+const spot=(l,v,n,tv)=>`<div class="map">${v?place(l,1):''}<p>${v?`<b>${amp(v)}</b>`:''}${n||''}</p>${tv||''}</div>`;
 const months=(a,bare)=>group(a,e=>e.d.slice(0,7),g=>`<h3>${mon(ymd(g[0].d),'long')}</h3><span>${ymd(g[0].d).getFullYear()}</span>`,e=>evRow(e,bare));
 const cal=l=>E.filter(e=>evLive(e)&&(l==='RACE'?R.includes(e.l)&&S.ser.includes(e.l):e.l===l));
 const nextE=l=>cal(l).find(e=>!e.test);
@@ -792,7 +799,7 @@ function draw(){
   next=cl?null:(!lg&&p[0])||up.find(g=>!over(g));
   const lead=next&&(isF(next.a)&&!isF(next.h)?next.a:next.h),e=cl&&nextE(lg);
   let c='#2a2a2d',why=nm(lg),match='Nothing coming up',when='',art='',cnt='';
-  if(next){c=lead.c;why=lg?'Next in the '+lg:p[0]?'Your next game':'Next up';if(on(next))why=lg||!p[0]?'On now':'Your game is on';art=place(next.l,1);match=shown(next)?`<span>${next.a.name}<b>${sc(next).a}</b></span><span>${next.h.name}<b>${sc(next).h}</b></span>`:`<span>${next.a.name}</span><span>at ${next.h.name}</span>`;when=`${dname(next.t,1)}, ${clock(next)} · ${next.n||next.l}`}
+  if(next){c=lead.c;why=lg?'Next in the '+lg:p[0]?'Your next game':'Next up';if(on(next))why=lg||!p[0]?'On now':'Your game is on';art=place(next.l,1);match=shown(next)?`<span>${next.a.name}<b>${sc(next).a}</b></span><span>${next.h.name}<b>${sc(next).h}</b></span>`:`<span>${next.a.name}</span><span>at ${next.h.name}</span>`;when=[`${dname(next.t,1)}, ${clock(next)}`,next.n||next.l,watch(next)].filter(Boolean).join(' · ')}
   else if(e){const n=Math.round((ymd(e.d)-new Date().setHours(0,0,0,0))/864e5),o=map(e);
     c=lg==='PGA'?'#17603c':'#a80f22';why=lg==='PGA'?'Next on the PGA Tour':'Next in '+e.l;match=e.n;cnt=n>0?`${n} ${n===1?'day':'days'}`:'On now';
     when=`${ymd(e.d).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})} · ${e.s}`;art=o?draw1(o.p):place(e.l,1)}
@@ -816,10 +823,11 @@ function draw(){
   const tm=t=>`<button class="tm ${isF(t)?'fav':''}" data-tp="${t.id}"><i style="background:${t.c}"></i>${t.full}</button>`;
   // one game. wk: shown under Your teams, where the day matters more than the league. Tapping the time (or the Live line) opens the venue and notes
   const game=(g,wk)=>{const x=hasF(g)&&!over(g)&&p.find(o=>o!==g&&o.t<g.t+dur(g)&&g.t<o.t+dur(o)),k='v'+g.id,s=sc(g),st=state(g),tog=`data-p="${k}" aria-expanded="${op.has(k)}"`;
-    const nums=pts(g)&&`<span>${s.a}</span><span>${s.h}</span>`,d=dname(g.t),lab=wk?d==='Today'?d:new Date(g.t).toLocaleDateString([],{weekday:'short'}):lg?'':g.l;
+    const more=[wk&&!st&&watch(g)&&'On '+watch(g),x&&`Overlaps with ${x.a.name} at ${x.h.name}`].filter(Boolean).join(' · ');
+    const nums=pts(g)&&`<span>${s.a}</span><span>${s.h}</span>`,d=dname(g.t),lab=wk?d==='Today'?d:new Date(g.t).toLocaleDateString([],{weekday:'short'}):lg?tvTag(g):g.l;
     const time=`<time datetime="${new Date(g.t).toISOString()}">${clock(g)}<small${st&&lab?' class="lg"':''}>${st?'':place(g.l)}${lab}</small></time>`;
     const col=shown(g)?S.hs?`<button class="sc" data-rv="${g.id}" aria-label="Hide score">${nums}</button>`:`<div class="sc">${nums}</div>`:pts(g)?show1(g):st?time:`<button class="vn" ${tog}>${time}</button>`;
-    return`<div class="game${on(g)?' now':''}" style="${K(g.l)};${tint(g)}"><div>${tm(g.a)}${tm(g.h)}</div>${col}${over(g)?'<span></span>':gbell(g)}${st?`<button class="sub vn" ${tog}>${place(g.l)}<span>${st}</span></button>`:''}${x?`<div class="sub">Overlaps with ${x.a.name} at ${x.h.name}</div>`:''}${op.has(k)?spot(g.l,venue(g),g.n):''}</div>`};
+    return`<div class="game${on(g)?' now':''}" style="${K(g.l)};${tint(g)}"><div>${tm(g.a)}${tm(g.h)}</div>${col}${over(g)?'<span></span>':gbell(g)}${st?`<button class="sub vn" ${tog}>${place(g.l)}<span>${[st,!over(g)&&watch(g)].filter(Boolean).join(' · ')}</span></button>`:''}${more?`<div class="sub">${more}</div>`:''}${op.has(k)?spot(g.l,venue(g),g.n,over(g)?'':tvAll(g)):''}</div>`};
   const go=(attr,t,s)=>`<button class="go" ${attr}><span><b>${t}</b><small>${s}</small></span>${chev}</button>`;
   const more=lg?(lg==='MLB'&&noMLB()?go('data-v="events"','Key MLB dates','Spring training, Opening Day and more'):''):S.mine?'':[['PGA','Golf'],['RACE','Motorsports']].map(([l,w])=>{const e=S.on.includes(l)&&nextE(l);return e?go(`data-g="${l}"`,e.n,`${w} · starts ${ymd(e.d).toLocaleDateString([],{month:'short',day:'numeric'})}`):''}).join('')+(S.on.includes('MLB')&&noMLB()?go('data-v="events"','MLB is in the offseason','Spring training scheduled for Feb 19'):'');
   show.sort((a,b)=>on(b)-on(a)||a.t-b.t);
@@ -850,9 +858,9 @@ function draw(){
 function drawTeam(){
   const t=team[S.tp],a=G.filter(g=>live(g)&&(g.a===t||g.h===t)),n=a.find(g=>!over(g)),m=n&&Math.max(0,Math.ceil((n.t-Date.now())/6e4)),opp=g=>g.a===t?'at '+g.h.full:'vs '+g.a.full,tally=g=>g.a===t?`${sc(g).a}–${sc(g).h}`:`${sc(g).h}–${sc(g).a}`;
   $('th').style.cssText=`background:${t.c};color:${txt(t.c)}`;
-  $('th').innerHTML=`<p>${t.l}</p><h1>${t.full}</h1><div class="foot"><div>${n?`<div class="big">${on(n)?(shown(n)?tally(n):pts(n)?show1(n):'Underway'):n.t<=Date.now()?'Starting soon':left(m)}</div><p>${dname(n.t,1)}, ${clock(n)} · ${opp(n)}</p>`:'<p>No upcoming games loaded</p>'}</div>${star(t)}</div>`;
+  $('th').innerHTML=`<p>${t.l}</p><h1>${t.full}</h1><div class="foot"><div>${n?`<div class="big">${on(n)?(shown(n)?tally(n):pts(n)?show1(n):'Underway'):n.t<=Date.now()?'Starting soon':left(m)}</div><p>${dname(n.t,1)}, ${clock(n)} · ${opp(n)}${watch(n)?' · '+watch(n):''}</p>`:'<p>No upcoming games loaded</p>'}</div>${star(t)}</div>`;
   document.querySelector('[data-back]').innerHTML=chev+(S.pv[0].toUpperCase()+S.pv.slice(1));
-  $('tl').innerHTML=`<div class="card" style="${K(t.l)};margin-top:12px"><button class="inf" data-p="v${t.id}" aria-expanded="${op.has('v'+t.id)}"><span><small>Home</small><b>${amp(t.v)}</b></span>${place(t.l)}</button>${op.has('v'+t.id)?spot(t.l,t.v):''}</div>`+(group(a,g=>mk(g.t),x=>`<h3>${mon(new Date(x[0].t),'long')}</h3><span>${x.length} ${x.length===1?'game':'games'} · ${x.filter(g=>g.h===t).length} home</span>`,g=>`<div class="ev${on(g)?' now':''}" style="${tint(g)}"><div class="dt"><small>${new Date(g.t).toLocaleDateString([],{weekday:'short'})}</small>${new Date(g.t).getDate()}</div><button class="inf" data-tp="${(g.a===t?g.h:g.a).id}"><span><b>${opp(g)}</b><small>${[state(g)||clock(g),shown(g)&&tally(g),g.n].filter(Boolean).join(' · ')}</small></span></button>${over(g)?'':gbell(g)}</div>`)
+  $('tl').innerHTML=`<div class="card" style="${K(t.l)};margin-top:12px"><button class="inf" data-p="v${t.id}" aria-expanded="${op.has('v'+t.id)}"><span><small>Home</small><b>${amp(t.v)}</b></span>${place(t.l)}</button>${op.has('v'+t.id)?spot(t.l,t.v):''}</div>`+(group(a,g=>mk(g.t),x=>`<h3>${mon(new Date(x[0].t),'long')}</h3><span>${x.length} ${x.length===1?'game':'games'} · ${x.filter(g=>g.h===t).length} home</span>`,g=>`<div class="ev${on(g)?' now':''}" style="${tint(g)}"><div class="dt"><small>${new Date(g.t).toLocaleDateString([],{weekday:'short'})}</small>${new Date(g.t).getDate()}</div><button class="inf" data-tp="${(g.a===t?g.h:g.a).id}"><span><b>${opp(g)}</b><small>${[state(g)||clock(g),shown(g)&&tally(g),g.n,!over(g)&&watch(g)].filter(Boolean).join(' · ')}</small></span></button>${over(g)?'':gbell(g)}</div>`)
    ||(t.l==='MLB'?'<div class="none"><h2>No games yet</h2><p>They will appear here once the season schedule is loaded.</p></div>':''));
 }
 function drawTeams(){
@@ -924,6 +932,7 @@ function score(l,ev){
   const c=ev?.competitions?.[0],st=(c?.status||ev?.status)?.type,side=k=>c?.competitors?.find(x=>x.homeAway===k),a=side('away'),h=side('home');if(!st||!a||!h)return;
   const id=x=>who(l,safe(x.team?.displayName))||who(l,safe(x.team?.abbreviation)),A=id(a),H=id(h),t=Date.parse(ev.date);
   const g=A&&H&&G.find(g=>g.l===l&&g.a===A&&g.h===H&&Math.abs(g.t-t)<12*HR);if(!g)return;
+  g.tv??=channels(c);
   g.sc={s:st.state==='post'&&!st.completed?'off':st.state,a:parseInt(a.score)||0,h:parseInt(h.score)||0,d:safe(st.shortDetail),at:Date.now()};
 }
 let busy=false;
@@ -936,24 +945,36 @@ async function scores(){
   busy=false;if(sig()!==was)redraw();
 }
 // Schedule refresh outside Claude: ESPN's next 7 days, in updates.json format, at most every 12 hours. Inside Claude the daily task rewrites updates.json instead.
+function channels(c){
+  const v={n:[],a:[],h:[],o:[]},put=(k,x)=>{x=safe(x);if(x&&!v[k].includes(x))v[k].push(x)};
+  if(c.geoBroadcasts?.length)c.geoBroadcasts.forEach(b=>put({National:'n',Home:'h',Away:'a'}[b.market?.type]||'n',b.media?.shortName));
+  (c.broadcasts||[]).forEach(b=>(b.names||[]).forEach(x=>{if(x==='NBA League Pass')put('o',x);else if(!c.geoBroadcasts?.length)put({national:'n',home:'h',away:'a'}[b.market]||'n',x)}));
+  if((v.a.length||v.h.length)&&v.n.includes('ESPN+')){v.n=v.n.filter(x=>x!=='ESPN+');v.o.unshift('ESPN+')}
+  return v;
+}
+function setTV(a){
+  const cl=x=>(Array.isArray(x)?x:[]).map(safe).filter(Boolean);
+  (Array.isArray(a)?a:[]).forEach(x=>{const A=who(x.l,safe(x.a)),H=who(x.l,safe(x.h)),g=G.find(g=>g.l===x.l&&g.a===A&&g.h===H&&Math.abs(g.t-x.t)<18*HR);if(g&&x.tv)g.tv={n:cl(x.tv.n),a:cl(x.tv.a),h:cl(x.tv.h),o:cl(x.tv.o)}});
+}
 async function refresh(){
   if(window.claude?.use)return;
   let u=null;try{u=JSON.parse(localStorage.getItem('gameday-feed'))}catch{}
-  const use=()=>{merge(u);redraw()};if(u)use();
-  if(u&&Date.now()-Date.parse(u.updated)<12*HR)return;
+  const use=()=>{merge(u);setTV(u.tv);redraw()};if(u)use();
+  if(u?.tv&&Date.now()-Date.parse(u.updated)<12*HR)return;
   const jobs=[];for(let i=0;i<7;i++)for(const l in FEED)jobs.push([l,eastern(Date.now()+i*24*HR)]);
-  const games=[],off=[];let bad=0;
+  const games=[],off=[],tv=[];let bad=0;
   const work=async()=>{for(let j;j=jobs.shift();){const[l,d]=j;
     try{const r=await fetch(`https://site.api.espn.com/apis/site/v2/sports/${FEED[l]}/scoreboard?dates=${d}`,{signal:AbortSignal.timeout(15e3)});if(!r.ok)throw 0;
       for(const e of (await r.json()).events||[]){const c=e.competitions?.[0],st=(c?.status||e.status)?.type,side=k=>c?.competitors?.find(x=>x.homeAway===k)?.team?.displayName,a=side('away'),h=side('home'),t=Date.parse(e.date);
         if(e.season?.type===1||!who(l,safe(a))||!who(l,safe(h))||!(t>0))continue;
+        if(st?.state!=='post')tv.push({l,t,a,h,tv:channels(c)});
         const day=eastern(t).replace(/(....)(..)(..)/,'$1-$2-$3');
         if(st?.name==='STATUS_POSTPONED'||st?.name==='STATUS_CANCELED')off.push([l,day,a,h].join('|'));
         else if(st?.state==='pre')games.push([l,c.timeValid===false?day:new Date(t).toISOString(),a,h,''].join('|'))}
     }catch{bad++}}};
   await Promise.all([work(),work(),work(),work()]);
   if(bad)return; // try again next time rather than keep half a week
-  u={updated:new Date().toISOString(),off:[...new Set(off)],games:[...new Set(games)],events:[]};try{localStorage.setItem('gameday-feed',JSON.stringify(u))}catch{}
+  u={updated:new Date().toISOString(),off:[...new Set(off)],games:[...new Set(games)],events:[],tv};try{localStorage.setItem('gameday-feed',JSON.stringify(u))}catch{}
   use();
 }
 draw();setInterval(tick,15e3);scores();setInterval(scores,3e4);document.addEventListener('visibilitychange',scores);
