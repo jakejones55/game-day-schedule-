@@ -27,7 +27,8 @@ Personal sports schedule app, used mostly on an iPhone. One static page, no buil
 
 ## Where it runs
 
-- The live copy is a private Claude artifact: https://claude.ai/artifact/RNGQkKmr4dAiSfrqAkN4bv
+- The public site is https://jakejones55.github.io/game-day-schedule-/, served by GitHub Pages from the branch `claude/amazing-hamilton-wqe9hq`. A push there goes live in a minute or two. Live scores work only here. Calendar import is confirmed on the owner's iPhone.
+- The Claude copy is a private Claude artifact: https://claude.ai/artifact/RNGQkKmr4dAiSfrqAkN4bv
 - Pushing here does not update that artifact. It has to be republished with the new `index.html`.
 - A daily scheduled task (4:41 AM Eastern) rewrites `updates.json` in the artifact only. Never overwrite the artifact's `updates.json` with the copy in this repository, and keep the format compatible.
 - Artifact pages can't fetch other sites or load remote images. "Add to calendar" uses the artifact `downloads` capability inside Claude and a normal browser download (`saveFile()`) everywhere else.
@@ -40,6 +41,6 @@ Personal sports schedule app, used mostly on an iPhone. One static page, no buil
 ## Known gaps and ideas
 
 - MLB has key dates only (lockout since Dec 2, 2026). No 2027 games are loaded.
-- Golf courses, most IMSA tracks and NASCAR road courses have only an Apple Maps link.
-- The Apple Maps links and calendar import haven't been confirmed on a real iPhone.
+- Most IMSA tracks and NASCAR road courses have no drawing, so those rows don't expand. Golf uses one generic hole drawing.
+- Satellite map links were removed at the owner's request. Don't add them back.
 - Ideas discussed: live scores with a spoiler option, where to watch, Home Screen widget, month calendar view, must-watch tags, free-night finder, watch log, more sports, favorite golfers and drivers.

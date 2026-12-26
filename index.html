@@ -105,7 +105,6 @@ details{margin-top:30px;color:var(--dim);font-size:14px}summary{min-height:44px;
 .map path{fill:none;stroke:var(--k);stroke-width:5;stroke-linejoin:round}
 .map .pl path{stroke-width:3}.map .pl .fine{stroke-width:1.5;opacity:.6}.map .pl .bowl{stroke-width:2;opacity:.45}
 .game .map{padding-top:14px}.map p{font-size:14px;color:var(--dim)}.map p b{display:block;color:var(--ink);font-size:16px;font-weight:500}
-.map a{display:inline-flex;align-items:center;height:44px;margin-top:8px;padding:0 18px;border-radius:22px;background:var(--up);color:var(--ink);font-size:15px;font-weight:500;text-decoration:none}
 #lock{font-size:14px;color:var(--dim);margin-top:14px}
 </style>
 <div id="v-events" hidden>
@@ -648,7 +647,7 @@ race('NASCAR',`02-13||The Clash|Exhibition, Daytona
 10-31||YellaWood 500|Chase race, Talladega Superspeedway
 11-07||Xfinity 500|Chase race, Martinsville Speedway
 11-14||Championship Race|Season finale, Homestead-Miami|B`);
-// where each event is, in date order, for map links
+// where each event is, in date order, for the drawings
 const at=(l,q)=>{const a=q.split('|'),b=E.filter(e=>e.l===l);if(a.length!==b.length)console.error('places',l,a.length,b.length);b.forEach((e,i)=>e.q=a[i])};
 at('F1','Bahrain International Circuit|Bahrain International Circuit|Jeddah Corniche Circuit|Albert Park Circuit Melbourne|Suzuka Circuit|Shanghai International Circuit|Miami International Autodrome|Circuit Gilles Villeneuve|Circuit de Monaco|Autodromo Internacional do Algarve|Silverstone Circuit|Red Bull Ring|Circuit de Spa-Francorchamps|Hungaroring|Autodromo Nazionale Monza|Madring Madrid|Baku City Circuit|Istanbul Park|Marina Bay Street Circuit Singapore|Circuit of The Americas|Autodromo Hermanos Rodriguez|Autodromo Jose Carlos Pace Interlagos|Las Vegas Strip Circuit|Lusail International Circuit|Yas Marina Circuit');
 at('IMSA','Daytona International Speedway|Daytona International Speedway|Sebring International Raceway|Long Beach Convention Center|WeatherTech Raceway Laguna Seca|Renaissance Center Detroit|Watkins Glen International|Canadian Tire Motorsport Park|Road America|Virginia International Raceway|Indianapolis Motor Speedway|Michelin Raceway Road Atlanta');
@@ -671,7 +670,7 @@ NBA:'State Farm Arena|TD Garden|Barclays Center|Spectrum Center|United Center|Ro
 MLB:'Chase Field|Sutter Health Park|Truist Park|Camden Yards|Fenway Park|Wrigley Field|Rate Field|Great American Ball Park|Progressive Field|Coors Field|Fifth Third Park|Daikin Park|Kauffman Stadium|Angel Stadium|Dodger Stadium|loanDepot park|American Family Field|Target Field|Citi Field|Yankee Stadium|Citizens Bank Park|PNC Park|Petco Park|Oracle Park|T-Mobile Park|Busch Stadium|Tropicana Field|Globe Life Field|Rogers Centre|Nationals Park'};
 for(const l in HV){const a=HV[l].split('|');if(a.length!==T[l].length)console.error('venues',l,a.length);T[l].forEach((t,i)=>t.v=a[i])}
 const NV={'Winter Classic':'Rice-Eccles Stadium','Stadium Series':'AT&T Stadium','Paris':'Accor Arena, Paris','Manchester':'Co-op Live, Manchester','Venue TBD':''};
-const venue=g=>g.n in NV?{v:NV[g.n],q:NV[g.n]}:{v:g.h.v,q:g.h.v+' '+g.h.city},amp=s=>s.replace(/&/g,'&amp;');
+const venue=g=>g.n in NV?NV[g.n]:g.h.v,amp=s=>s.replace(/&/g,'&amp;');
 // Venue drawings: [playing surface, fine markings, stands]. Small icons show the surface alone. Not to scale.
 const RINK=['M90 50H230A28 28 0 0 1 258 78V112A28 28 0 0 1 230 140H90A28 28 0 0 1 62 112V78A28 28 0 0 1 90 50ZM160 50V140M146 95a14 14 0 1 0 28 0a14 14 0 1 0-28 0','M130 50V140M190 50V140M76 54V136M244 54V136M76 87a8 8 0 0 1 0 16M244 87a8 8 0 0 0 0 16M88 72a9 9 0 1 0 18 0a9 9 0 1 0-18 0M88 118a9 9 0 1 0 18 0a9 9 0 1 0-18 0M214 72a9 9 0 1 0 18 0a9 9 0 1 0-18 0M214 118a9 9 0 1 0 18 0a9 9 0 1 0-18 0','M95 8H225A87 87 0 0 1 225 182H95A87 87 0 0 1 95 8ZM95 29H225A66 66 0 0 1 225 161H95A66 66 0 0 1 95 29Z'];
 const PL={NHL:RINK,PWHL:RINK,
@@ -680,7 +679,6 @@ NFL:['M55 48H265V142H55ZM72.500 48V142M247.500 48V142M160 48V142','M90 48V142M10
 MLB:['M160 158L89 87A78 78 0 0 1 231 87ZM160 158L134 132L160 106L186 132Z','M126 124A38 38 0 0 1 194 124M155 132a5 5 0 1 0 10 0a5 5 0 1 0-10 0','M95 48A84 84 0 1 0 225 48M75 40A98 98 0 0 0 95 175M245 40A98 98 0 0 1 225 175'],
 PGA:['M72 132C92 96 140 142 168 108S222 48 250 66S244 112 208 122S112 166 88 160S60 152 72 132ZM228 84V34L254 44L228 54','M206 86a22 13 0 1 0 44 0a22 13 0 1 0-44 0','']};
 const place=(l,big)=>PL[l]?`<svg class="pl" viewBox="${big&&PL[l][2]?'0 0 320 190':'50 30 220 140'}" aria-hidden="true"><path d="${PL[l][0]}"/>${big?`<path class="fine" d="${PL[l][1]}"/><path class="bowl" d="${PL[l][2]}"/>`:''}</svg>`:'';
-const sat=q=>`<a href="https://maps.apple.com/?q=${encodeURIComponent(q)}&amp;t=k" target="_blank" rel="noopener">Satellite view</a>`;
 const op=new Set();
 E.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
 const L=['NHL','PWHL','NFL','NBA','MLB','PGA','RACE'],nm=l=>l==='RACE'?'Motorsports':l,K=l=>`--k:var(--${l.toLowerCase()})`;
@@ -729,10 +727,10 @@ const mon=(d,o='short')=>d.toLocaleDateString([],{month:o});
 // consecutive items sharing a key become one titled card
 function group(a,key,head,row){const out=[];a.forEach(x=>{const k=key(x),g=out[out.length-1];g&&g.k===k?g.a.push(x):out.push({k,a:[x]})});
   return out.map(g=>`<div class="hd">${head(g.a)}</div><div class="card">${g.a.map(x=>row(x)).join('')}</div>`).join('')}
-function evRow(e,bare){const d=ymd(e.d),t=e.to&&ymd(e.to),m=mon(d),o=map(e),x=op.has(e.id);
-  const body=`<span><b>${e.n}</b><small${bare?'':' class="lg"'}>${bare?'':(nm(e.l)+' · ')}${e.s}</small></span>${o?draw1(o.p):place(e.l)||(e.q?chev:'')}`;
-  return`<div class="ev" style="${K(e.l)}"><div class="dt"><small>${m}${t&&mon(t)!==m?'–'+mon(t):''}</small>${d.getDate()}${t?'–'+t.getDate():''}</div>${e.q?`<button class="inf" data-p="${e.id}" aria-expanded="${x}">${body}</button>`:`<div class="inf">${body}</div>`}<button class="bell" data-e="${e.id}" aria-pressed="${S.ev.includes(e.id)}" aria-label="Alert for ${e.l} ${e.n}">${bell}</button>${x?`<div class="map">${o?draw1(o.p):place(e.l,1)}<p><b>${e.q}</b>${o?o.t:''}</p><a href="https://maps.apple.com/?q=${encodeURIComponent(e.q)}&amp;t=k" target="_blank" rel="noopener">${e.l==='PGA'?'See course from above':'Satellite view'}</a></div>`:''}</div>`}
-const spot=(l,v,q)=>`<div class="map">${place(l,1)}<p><b>${amp(v)}</b></p>${sat(q)}</div>`;
+function evRow(e,bare){const d=ymd(e.d),t=e.to&&ymd(e.to),m=mon(d),o=map(e),can=e.q&&(o||place(e.l)),x=can&&op.has(e.id);
+  const body=`<span><b>${e.n}</b><small${bare?'':' class="lg"'}>${bare?'':(nm(e.l)+' · ')}${e.s}</small></span>${o?draw1(o.p):place(e.l)}`;
+  return`<div class="ev" style="${K(e.l)}"><div class="dt"><small>${m}${t&&mon(t)!==m?'–'+mon(t):''}</small>${d.getDate()}${t?'–'+t.getDate():''}</div>${can?`<button class="inf" data-p="${e.id}" aria-expanded="${x}">${body}</button>`:`<div class="inf">${body}</div>`}<button class="bell" data-e="${e.id}" aria-pressed="${S.ev.includes(e.id)}" aria-label="Alert for ${e.l} ${e.n}">${bell}</button>${x?`<div class="map">${o?draw1(o.p):place(e.l,1)}<p><b>${e.q}</b>${o?o.t:''}</p></div>`:''}</div>`}
+const spot=(l,v)=>`<div class="map">${place(l,1)}<p><b>${amp(v)}</b></p></div>`;
 const months=(a,bare)=>group(a,e=>e.d.slice(0,7),g=>`<h3>${mon(ymd(g[0].d),'long')}</h3><span>${ymd(g[0].d).getFullYear()}</span>`,e=>evRow(e,bare));
 const cal=l=>E.filter(e=>evLive(e)&&(l==='RACE'?R.includes(e.l)&&S.ser.includes(e.l):e.l===l));
 const nextE=l=>cal(l).find(e=>!e.test);
@@ -767,9 +765,9 @@ function draw(){
   $('chips').innerHTML=lg==='RACE'?R.map(l=>`<button class="chip" data-r="${l}" aria-pressed="${S.ser.includes(l)}">${l}</button>`).join(''):lg?[['','Soon'],...ms.map(m=>[m,mon(ymd(m+'-01'))])].map(([m,n])=>`<button class="chip" data-m="${m}" aria-pressed="${mo===m}">${n}</button>`).join(''):L.map(l=>`<button class="chip" data-l="${l}" aria-pressed="${S.on.includes(l)}">${nm(l)}</button>`).join('');
   const mine=S.mine&&!lg,show=mine?up.filter(hasF):lg?(mo?up.filter(g=>mk(g.t)===mo):(up.length<40?up:up.filter(g=>g.t<Date.now()+14*24*HR))):up.filter(g=>g.t<Date.now()+7*24*HR),pick=mine&&!S.fav.length;
   const tm=t=>`<button class="tm ${isF(t)?'fav':''}" data-tp="${t.id}"><i style="background:${t.c}"></i>${t.full}</button>`;
-  const game=g=>{const x=hasF(g)&&!over(g)&&p.find(o=>o!==g&&o.t<g.t+dur(g)&&g.t<o.t+dur(o)),{v,q}=venue(g),k='v'+g.id,s=sc(g),sub=[state(g),g.n,x&&`Overlaps with ${x.a.name} at ${x.h.name}`].filter(Boolean).join(' · ');
+  const game=g=>{const x=hasF(g)&&!over(g)&&p.find(o=>o!==g&&o.t<g.t+dur(g)&&g.t<o.t+dur(o)),v=venue(g),k='v'+g.id,s=sc(g),sub=[state(g),g.n,x&&`Overlaps with ${x.a.name} at ${x.h.name}`].filter(Boolean).join(' · ');
     const col=pts(g)?`<div class="sc"><span>${s.a}</span><span>${s.h}</span></div>`:`<time datetime="${new Date(g.t).toISOString()}">${clock(g)}<small${lg?'':' class="lg"'}>${lg?'':g.l}</small></time>`;
-    return`<div class="game${on(g)?' now':''}" style="${K(g.l)};${tint(g)}"><div>${tm(g.a)}${tm(g.h)}</div>${col}${over(g)?'<span></span>':gbell(g)}${sub?`<div class="sub">${sub}</div>`:''}${v?`<div class="sub"><button class="vn" data-p="${k}" aria-expanded="${op.has(k)}">${place(g.l)}<span>${amp(v)}</span></button></div>${op.has(k)?spot(g.l,v,q):''}`:''}</div>`};
+    return`<div class="game${on(g)?' now':''}" style="${K(g.l)};${tint(g)}"><div>${tm(g.a)}${tm(g.h)}</div>${col}${over(g)?'<span></span>':gbell(g)}${sub?`<div class="sub">${sub}</div>`:''}${v?`<div class="sub"><button class="vn" data-p="${k}" aria-expanded="${op.has(k)}">${place(g.l)}<span>${amp(v)}</span></button></div>${op.has(k)?spot(g.l,v):''}`:''}</div>`};
   const go=(attr,t,s)=>`<button class="go" ${attr}><span><b>${t}</b><small>${s}</small></span>${chev}</button>`;
   const more=lg?(lg==='MLB'&&noMLB()?go('data-v="events"','Key MLB dates','Spring training, Opening Day and more'):''):S.mine?'':[['PGA','Golf'],['RACE','Motorsports']].map(([l,w])=>{const e=S.on.includes(l)&&nextE(l);return e?go(`data-g="${l}"`,e.n,`${w} · starts ${ymd(e.d).toLocaleDateString([],{month:'short',day:'numeric'})}`):''}).join('')+(S.on.includes('MLB')&&noMLB()?go('data-v="events"','MLB is in the offseason','Spring training scheduled for Feb 19'):'');
   show.sort((a,b)=>on(b)-on(a)||a.t-b.t);
@@ -793,7 +791,7 @@ function drawTeam(){
   $('th').style.cssText=`background:${t.c};color:${txt(t.c)}`;
   $('th').innerHTML=`<p>${t.l}</p><h1>${t.full}</h1><div class="foot"><div>${n?`<div class="big">${on(n)?(pts(n)?tally(n):'Underway'):n.t<=Date.now()?'Starting soon':left(m)}</div><p>${dname(n.t,1)}, ${clock(n)} · ${opp(n)}</p>`:'<p>No upcoming games loaded</p>'}</div>${star(t)}</div>`;
   document.querySelector('[data-back]').innerHTML=chev+(S.pv[0].toUpperCase()+S.pv.slice(1));
-  $('tl').innerHTML=`<div class="card" style="${K(t.l)};margin-top:12px"><button class="inf" data-p="v${t.id}" aria-expanded="${op.has('v'+t.id)}"><span><small>Home</small><b>${amp(t.v)}</b></span>${place(t.l)}</button>${op.has('v'+t.id)?spot(t.l,t.v,t.v+' '+t.city):''}</div>`+(group(a,g=>mk(g.t),x=>`<h3>${mon(new Date(x[0].t),'long')}</h3><span>${x.length} ${x.length===1?'game':'games'} · ${x.filter(g=>g.h===t).length} home</span>`,g=>`<div class="ev${on(g)?' now':''}" style="${tint(g)}"><div class="dt"><small>${new Date(g.t).toLocaleDateString([],{weekday:'short'})}</small>${new Date(g.t).getDate()}</div><button class="inf" data-tp="${(g.a===t?g.h:g.a).id}"><span><b>${opp(g)}</b><small>${[state(g)||clock(g),pts(g)&&tally(g),g.n].filter(Boolean).join(' · ')}</small></span></button>${over(g)?'':gbell(g)}</div>`)
+  $('tl').innerHTML=`<div class="card" style="${K(t.l)};margin-top:12px"><button class="inf" data-p="v${t.id}" aria-expanded="${op.has('v'+t.id)}"><span><small>Home</small><b>${amp(t.v)}</b></span>${place(t.l)}</button>${op.has('v'+t.id)?spot(t.l,t.v):''}</div>`+(group(a,g=>mk(g.t),x=>`<h3>${mon(new Date(x[0].t),'long')}</h3><span>${x.length} ${x.length===1?'game':'games'} · ${x.filter(g=>g.h===t).length} home</span>`,g=>`<div class="ev${on(g)?' now':''}" style="${tint(g)}"><div class="dt"><small>${new Date(g.t).toLocaleDateString([],{weekday:'short'})}</small>${new Date(g.t).getDate()}</div><button class="inf" data-tp="${(g.a===t?g.h:g.a).id}"><span><b>${opp(g)}</b><small>${[state(g)||clock(g),pts(g)&&tally(g),g.n].filter(Boolean).join(' · ')}</small></span></button>${over(g)?'':gbell(g)}</div>`)
    ||(t.l==='MLB'?'<div class="none"><h2>No games yet</h2><p>They will appear here once the season schedule is loaded.</p></div>':''));
 }
 function drawTeams(){

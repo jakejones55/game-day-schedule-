@@ -9,7 +9,7 @@ A personal sports schedule for the NHL, PWHL, NFL, NBA, MLB, PGA Tour, F1, IMSA 
 - Alerts for favorite teams, single games and big events, exported as a calendar file
 - Games in progress move to the top, tinted in both teams' colors, with live scores for the NHL, NFL, NBA and MLB
 - Finished games and events disappear on their own
-- Home venue and a simplified drawing for each game, with a satellite link
+- Home venue and a simplified drawing for each game
 - Track maps for F1 circuits and simplified diagrams for NASCAR ovals
 
 ## Files
@@ -33,7 +33,7 @@ Each entry is one string with fields split by `|`:
 
 ## Known limits
 
-- **Add to calendar** saves a `game-day.ics` file to open with your calendar app. It hasn't been confirmed on a real iPhone.
+- **Add to calendar** saves a `game-day.ics` file to open with your calendar app.
 - Live scores need a normal browser, because Claude artifact pages can't fetch other sites. There, games are highlighted by start time only. The PWHL has no score feed.
 - Venue drawings show the type of playing surface, not each building's real shape. PWHL games show the team's main arena, so a one-off game elsewhere may be wrong.
 - The daily refresh updates the Claude artifact, not this repository. Anywhere else, the page itself checks ESPN for the next 7 days of NHL, NFL, NBA and MLB games, at most every 12 hours. PWHL, golf and racing dates there change only when this repository does.
